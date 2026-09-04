@@ -16,7 +16,7 @@ public record CreateDocumentCommand : IRequest<DocumentDto>
     public Guid CreatedBy { get; init; }
 }
 
-public record UpdateDocumentCommand : IRequest<DocumentDto>
+public record UpdateDocumentCommand : IRequest<DocumentDto>, ITransactionalCommand
 {
     public Guid Id { get; init; }
     public string Title { get; init; } = string.Empty;

@@ -50,6 +50,42 @@ Presentation → Application → Domain
 - **Presentation** зависит от Application и Infrastructure
 - **Tests** зависит от всех проектов
 
+### Структура по слоям
+
+```
+CMDocumentRepository/
+├── CMDocumentRepository.Domain/
+│   ├── Common/                # BaseEntity.cs
+│   ├── Entities/              # 10 сущностей
+│   ├── Enums/                 # 5 enum-ов
+│   └── Interfaces/            # 11 репозиториев + 4 сервиса
+├── CMDocumentRepository.Application/
+│   ├── Behaviors/             # ValidationBehavior, AuditBehavior
+│   ├── Commands/              # CQRS-команды (Auth, User, Document, Approval, Task, Reference)
+│   ├── DTOs/                  # DTO для всех сущностей
+│   ├── Queries/               # CQRS-запросы (User, Document, Approval, Task, Reference)
+│   ├── Validators/            # 12 валидаторов FluentValidation
+│   └── DependencyInjection.cs # DI-расширение AddApplication()
+├── CMDocumentRepository.Infrastructure/
+│   ├── Configurations/        # 11 конфигураций EntityTypeConfiguration
+│   ├── Data/                  # AppDbContext (10 DbSet)
+│   ├── Migrations/            # Миграции EF Core
+│   ├── Repositories/          # 11 репозиториев с LINQ-запросами
+│   └── Services/              # FileService, JwtService, NumberingService, EmailService, ExportService, SearchService
+├── CMDocumentRepository.Presentation/
+│   ├── Controllers/           # 9 контроллеров (Account, Home, Document, User, Approval, Task, Search, Admin, Api)
+│   ├── Middleware/            # ExceptionHandlingMiddleware, RequestLoggingMiddleware
+│   ├── Models/                # ErrorViewModel.cs
+│   ├── Views/                 # 25+ представлений (Shared/Layout, Document, User, Approval, Task, Search, Admin, Account)
+│   ├── wwwroot/               # CSS, JS
+│   ├── logs/                  # Логи Serilog
+│   └── uploads/               # Загруженные файлы
+└── CMDocumentRepository.Tests/
+    ├── Helpers/               # TestData, MockRepositories
+    └── Unit/                  # 28 unit-тестов (User, Document, Task, Validation)
+        UnitTest1.cs
+```
+
 ---
 
 ## Технологический стек
@@ -98,48 +134,6 @@ Presentation → Application → Domain
 | **ApprovalStatus** | Pending, Approved, Rejected, Rework |
 | **TaskPriority** | Low, Medium, High, Critical |
 | **AppTaskStatus** | Backlog, InProgress, Review, Done |
-
----
-
-## Структура кода
-
-### Domain Layer (`CMDocumentRepository.Domain/`)
-```
-Entities/          # 10 сущностей (BaseEntity отсутствует в репозитории)
-Enums/             # 5 enum-ов
-Interfaces/        # IRepository<T>, IUserRepository, IDocumentRepository и др. (11 репозиториев + 4 сервиса)
-```
-
-### Application Layer (`CMDocumentRepository.Application/`)
-```
-Commands/          # CQRS-команды (Auth, User, Document, Approval, Task, Reference)
-Queries/           # CQRS-запросы (User, Document, Approval, Task, Reference)
-DTOs/              # DTO для всех сущностей
-Validators/        # 12 валидаторов FluentValidation
-Behaviors/         # ValidationBehavior, AuditBehavior (pipeline для MediatR)
-Extensions/        # DI-расширение AddApplication()
-```
-
-### Infrastructure Layer (`CMDocumentRepository.Infrastructure/`)
-```
-Data/              # AppDbContext (10 DbSet), EntityTypeConfiguration (11 конфигураций)
-Repositories/      # 11 репозиториев с LINQ-запросами
-Services/          # FileService, JwtService, NumberingService, EmailService, ExportService, SearchService
-```
-
-### Presentation Layer (`CMDocumentRepository.Presentation/`)
-```
-Controllers/       # 9 контроллеров (Account, Home, Document, User, Approval, Task, Search, Admin, Api)
-Views/             # 25+ представлений (Shared/Layout, Document, User, Approval, Task, Search, Admin, Account)
-Middleware/        # ExceptionHandlingMiddleware, RequestLoggingMiddleware
-wwwroot/           # CSS, JS
-```
-
-### Tests (`CMDocumentRepository.Tests/`)
-```
-Unit/              # 28 unit-тестов (User, Document, Task, Validation)
-Helpers/           # TestData, MockRepositories
-```
 
 ---
 
@@ -269,8 +263,8 @@ dotnet test /p:CollectCoverage=true
 ## Нерешённые задачи
 
 ### Приоритет 0: Критические баги
-- [ ] **Версионирование:** Ошибка уникальности при загрузке 3-й версии (IX_DocumentVersions_DocumentId_VersionNumber). Добавить IsMajorVersion, транзакции, проверку дубликатов
-- [ ] **FTS Поиск:** SearchVector отсутствует в сущности Document. Добавить поле, GIN индекс, триггер PostgreSQL
+- [ ] **Версионирование:** Ошибка уникальности при загрузке 2-й версии  мажорной (IX_DocumentVersions_DocumentId_VersionNumber). Добавить IsMajorVersion, транзакции
+- [ ] **FTS Поиск:** SearchVector отсутствует в сущности Document.
 - [ ] **JSONB Metadata:** Нет ValueConverter для JsonDocument. Добавить HasConversion() в DocumentConfiguration
 - [ ] **Выбор согласующих:** Бэкенд поддерживает, но UI отсутствует. Добавить модальное окно на Details.cshtml
 
@@ -340,3 +334,4 @@ dotnet tool update --global dotnet-ef
 | `РУКОВОДСТВО_ПОЛЬЗОВАТЕЛЯ.md` | Руководство для пользователей |
 | `РУКОВОДСТВО_АДМИНИСТРАТОРА.md` | Руководство для администраторов |
 | `что необходимо доработать.md` | Список необходимых доработок |
+| `ЧТО_НЕОБХОДИМО_ДОРАБОТАТЬ.md` | Список необходимых доработок (альтернативное название) |

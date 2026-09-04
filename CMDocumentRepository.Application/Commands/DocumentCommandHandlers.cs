@@ -188,6 +188,12 @@ public class UpdateDocumentCommandHandler : IRequestHandler<UpdateDocumentComman
         document.ValidUntil = request.ValidUntil;
         document.UpdatedBy = request.UpdatedBy;
 
+        // Имя файла обновляется всегда, даже без загрузки нового файла
+        if (!string.IsNullOrEmpty(request.FileName))
+        {
+            document.FileName = request.FileName;
+        }
+
         if (request.File != null && !string.IsNullOrEmpty(request.FileName))
         {
             var fileExtension = Path.GetExtension(request.FileName).ToLowerInvariant();
@@ -227,15 +233,20 @@ public class UpdateDocumentCommandHandler : IRequestHandler<UpdateDocumentComman
                 // Версия уже существует — используем её, ничего не создаём
                 document.FilePath = existingVersion.FilePath;
                 document.FileSize = existingVersion.FileSize;
-                document.FileExtension = fileExtension;
+                document.FileExtension = existingVersion.FileName switch
+                {
+                    var name when name != null => Path.GetExtension(name).ToLowerInvariant(),
+                    _ => fileExtension
+                };
                 document.Version = newVersionNumber;
             }
             else
             {
-                // Версия новая — сохраняем файл и создаём запись
-                var versionPath = await _fileService.SaveFileVersionAsync(
+                // Сохраняем файл версии (в папку history)
+                var versionFilePath = await _fileService.SaveFileVersionAsync(
                     request.File, request.FileName, document.Id, newVersionNumber);
 
+                // Создаём запись версии
                 var version = new DocumentVersion
                 {
                     Id = Guid.NewGuid(),
@@ -243,7 +254,7 @@ public class UpdateDocumentCommandHandler : IRequestHandler<UpdateDocumentComman
                     VersionNumber = newVersionNumber,
                     IsMajorVersion = isMajorVersion,
                     FileName = request.FileName,
-                    FilePath = versionPath,
+                    FilePath = versionFilePath,
                     FileSize = request.File.Length,
                     CreatedBy = request.UpdatedBy,
                     ChangeComment = request.ChangeComment,
@@ -252,17 +263,12 @@ public class UpdateDocumentCommandHandler : IRequestHandler<UpdateDocumentComman
 
                 await _versionRepository.AddAsync(version);
 
-                document.FilePath = await _fileService.SaveFileAsync(request.File, request.FileName, document.Id);
+                // Обновляем основной документ — FilePath указывает на текущую версию
+                document.FilePath = versionFilePath;
                 document.FileSize = request.File.Length;
                 document.FileExtension = fileExtension;
                 document.Version = newVersionNumber;
             }
-        }
-
-        // Сохраняем имя файла
-        if (!string.IsNullOrEmpty(request.FileName))
-        {
-            document.FileName = request.FileName;
         }
 
         await _documentRepository.UpdateAsync(document);

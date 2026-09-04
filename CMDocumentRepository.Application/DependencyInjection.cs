@@ -17,6 +17,8 @@ public static class DependencyInjection
         // Audit behavior — должен работать перед валидацией (первый в очереди)
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuditBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        // Transaction behavior — для команд, требующих транзакции
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
 
         return services;
     }
