@@ -1,0 +1,113 @@
+-- ============================================================================
+-- ORG-1. departments — иерархия подразделений
+-- ============================================================================
+-- Дерево подразделений предприятия: компания → дивизион → отдел → группа.
+-- parent_id = NULL — корень (само предприятие / холдинг).
+-- Удаление запрещено (RESTRICT), пока есть дочерние подразделения или
+-- сотрудники — контент переносится/увольняется явно.
+-- ============================================================================
+CREATE TABLE departments (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    parent_id       UUID        REFERENCES departments(id) ON DELETE RESTRICT,
+    code            TEXT        NOT NULL,                -- 'IT', 'FIN', 'HR' — стабильный код
+    name            TEXT        NOT NULL,                -- отображаемое имя
+    description     TEXT,
+    head_user_id    UUID        REFERENCES users(id) ON DELETE SET NULL,  -- руководитель
+    sort_order      INTEGER     NOT NULL DEFAULT 0,     -- порядок в UI среди соседей
+    is_active       BOOLEAN     NOT NULL DEFAULT true,
+    metadata        JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    row_version     INTEGER     NOT NULL DEFAULT 1,
+    created_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    updated_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at      TIMESTAMPTZ,
+    CONSTRAINT ck_departments_no_self_parent CHECK (parent_id IS NULL OR parent_id <> id)
+);
+
+-- Навигация по дереву
+CREATE INDEX ix_departments_parent  ON departments (parent_id) WHERE deleted_at IS NULL;
+CREATE INDEX ix_departments_head    ON departments (head_user_id) WHERE head_user_id IS NOT NULL;
+CREATE INDEX ix_departments_active  ON departments (is_active) WHERE deleted_at IS NULL;
+-- code уникален среди живых (после soft delete освобождается)
+CREATE UNIQUE INDEX ux_departments_code_alive   ON departments (lower(code)) WHERE deleted_at IS NULL;
+-- Имя уникально среди «живых» соседей в одном родителе
+CREATE UNIQUE INDEX ux_departments_sibling_name
+    ON departments (COALESCE(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name))
+    WHERE deleted_at IS NULL;
+
+COMMENT ON TABLE  departments               IS 'Иерархия подразделений предприятия. parent_id = NULL — корень. Удаление запрещено, пока есть дочерние подразделения или сотрудники.';
+COMMENT ON COLUMN departments.code          IS 'Стабильный машиночитаемый код: IT, FIN, HR. Уникален среди живых без учёта регистра.';
+COMMENT ON COLUMN departments.head_user_id  IS 'Руководитель подразделения. NULL = не назначен. ON DELETE SET NULL — при увольнении (физическом GC) поле обнуляется.';
+COMMENT ON COLUMN departments.sort_order    IS 'Порядок отображения среди соседей в UI.';
+COMMENT ON COLUMN departments.metadata      IS 'Произвольные метаданные (JSONB): адрес, телефон, бюджетный код. Ищите через @>, не через ->>.';
+
+-- ============================================================================
+-- ORG-2. positions — справочник должностей
+-- ============================================================================
+-- Должность — это «роль в оргструктуре» (гендир, финдир, ведущий инженер),
+-- а НЕ роль доступа (та — в roles). Один справочник на предприятие.
+-- ============================================================================
+CREATE TABLE positions (
+    id              SMALLSERIAL PRIMARY KEY,
+    code            TEXT        NOT NULL UNIQUE,         -- 'ceo', 'cfo', 'lead_engineer'
+    name            TEXT        NOT NULL,                -- «Генеральный директор»
+    description     TEXT,
+    grade           SMALLINT    CHECK (grade IS NULL OR grade > 0),  -- опционально
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE  positions        IS 'Справочник должностей. Не путать с roles (роли доступа) — это разные измерения.';
+COMMENT ON COLUMN positions.code   IS 'Стабильный код: ceo, cfo, lead_engineer. Меняется только миграцией.';
+COMMENT ON COLUMN positions.grade  IS 'Опциональный грейд/уровень должности.';
+
+INSERT INTO positions (code, name) VALUES
+    ('ceo',             'Генеральный директор'),
+    ('deputy_ceo',      'Заместитель генерального директора'),
+    ('cfo',             'Финансовый директор'),
+    ('cto',             'Технический директор'),
+    ('head_of_department', 'Руководитель подразделения'),
+    ('lead_specialist', 'Ведущий специалист'),
+    ('specialist',      'Специалист'),
+    ('assistant',       'Ассистент')
+ON CONFLICT (code) DO NOTHING;
+
+-- ============================================================================
+-- ORG-3. user_departments — привязка пользователей к подразделениям (M:N)
+-- ============================================================================
+-- Пользователь может состоять в нескольких подразделениях (совместительство,
+-- матричная структура). is_primary = true — основное место работы; ровно одно
+-- на пользователя (partial unique index ниже).
+-- ============================================================================
+CREATE TABLE user_departments (
+    user_id         UUID        NOT NULL REFERENCES users(id)       ON DELETE CASCADE,
+    department_id   UUID        NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+    position_id     SMALLINT    REFERENCES positions(id)            ON DELETE SET NULL,
+    is_primary      BOOLEAN     NOT NULL DEFAULT false,
+    is_manager      BOOLEAN     NOT NULL DEFAULT false, -- руководитель этого подразделения (может отличаться от departments.head_user_id для истории)
+    hired_at        DATE,
+    fired_at        DATE,
+    granted_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    granted_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, department_id),
+    CONSTRAINT ck_user_departments_dates CHECK (
+        fired_at IS NULL OR hired_at IS NULL OR fired_at >= hired_at
+    )
+);
+
+-- Одно основное подразделение на пользователя
+CREATE UNIQUE INDEX ux_user_departments_primary
+    ON user_departments (user_id) WHERE is_primary = true;
+-- «Кто в подразделении D»
+CREATE INDEX ix_user_departments_department ON user_departments (department_id);
+-- «Руководители подразделений»
+CREATE INDEX ix_user_departments_manager    ON user_departments (department_id) WHERE is_manager = true;
+-- «Активные сотрудники» (не уволенные)
+CREATE INDEX ix_user_departments_active     ON user_departments (department_id) WHERE fired_at IS NULL;
+
+COMMENT ON TABLE  user_departments                IS 'Связь пользователей с подразделениями (M:N). Одно основное подразделение на пользователя (is_primary).';
+COMMENT ON COLUMN user_departments.is_primary     IS 'Основное место работы. Ровно одна запись на пользователя — обеспечивает ux_user_departments_primary.';
+COMMENT ON COLUMN user_departments.is_manager     IS 'Пользователь — руководитель этого подразделения. Может отличаться от departments.head_user_id (последний — «текущий», здесь — факт назначения).';
+COMMENT ON COLUMN user_departments.hired_at       IS 'Дата приёма в подразделение.';
+COMMENT ON COLUMN user_departments.fired_at       IS 'Дата увольнения/перевода. NULL = работает. История сохраняется.';

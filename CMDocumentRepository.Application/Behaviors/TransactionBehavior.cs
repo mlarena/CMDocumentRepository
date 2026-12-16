@@ -7,11 +7,10 @@ namespace CMDocumentRepository.Application.Behaviors;
 
 /// <summary>
 /// Pipeline behavior для оберачивания транзакционных команд в DB-транзакцию.
-/// Применяется только к командам, реализующим ITransactionalCommand.
-/// Использует reflection для доступа к DbContext без зависимости от Infrastructure.
+/// Проверяет ITransactionalCommand внутри Handle, без ограничений на уровне класса.
 /// </summary>
 public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : ITransactionalCommand
+    where TRequest : notnull
 {
     private readonly IServiceProvider _serviceProvider;
 
@@ -25,6 +24,12 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
+        // Применяем транзакцию только если команда реализует ITransactionalCommand
+        if (request is not ITransactionalCommand)
+        {
+            return await next();
+        }
+
         using var scope = _serviceProvider.CreateScope();
 
         // Получаем все DbContext из DI

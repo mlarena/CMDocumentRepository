@@ -15,6 +15,9 @@ Check status:     sudo systemctl status cm-document-repository
 View logs:        sudo journalctl -u cm-document-repository -f
 
 
+нам необходимо сделать проект базы данных для хранения документов, мета информации о документах, хранения и управления пользователями, согласования документов.
+база postgres. промышленного масштаба. сможешь помочь?
+
 
 
 
