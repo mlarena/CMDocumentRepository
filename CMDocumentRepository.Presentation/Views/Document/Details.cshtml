@@ -271,6 +271,110 @@
                 }
             </div>
         </div>
+
+        <!-- Права доступа -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Права доступа</h5>
+            </div>
+            <div class="card-body">
+                @if (ViewBag.Permissions is List<CMDocumentRepository.Application.DTOs.DocumentPermissionDto> perms && perms.Any())
+                {
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Пользователь</th>
+                                    <th class="text-center" title="Просмотр"><i class="bi bi-eye"></i></th>
+                                    <th class="text-center" title="Редактирование"><i class="bi bi-pencil"></i></th>
+                                    <th class="text-center" title="Согласование"><i class="bi bi-check2-square"></i></th>
+                                    <th class="text-center" title="Удаление"><i class="bi bi-trash"></i></th>
+                                    @if (ViewBag.CanManagePermissions == true)
+                                    {
+                                        <th></th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in perms)
+                                {
+                                    <tr>
+                                        <td class="small">@p.UserName</td>
+                                        <td class="text-center">@(p.CanRead ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                        <td class="text-center">@(p.CanEdit ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                        <td class="text-center">@(p.CanApprove ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                        <td class="text-center">@(p.CanDelete ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                        @if (ViewBag.CanManagePermissions == true)
+                                        {
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary perm-edit"
+                                                        data-user-id="@p.UserId"
+                                                        data-can-read="@p.CanRead.ToString().ToLower()"
+                                                        data-can-edit="@p.CanEdit.ToString().ToLower()"
+                                                        data-can-approve="@p.CanApprove.ToString().ToLower()"
+                                                        data-can-delete="@p.CanDelete.ToString().ToLower()"
+                                                        title="Изменить">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                                <form asp-action="RemovePermission" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                                    <input type="hidden" name="userId" value="@p.UserId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Отозвать права у пользователя?">
+                                                        <i class="bi bi-x-circle"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted small">Индивидуальные права не назначены. Документ доступен согласно ролевой модели.</p>
+                }
+
+                @if (ViewBag.CanManagePermissions == true)
+                {
+                    <hr />
+                    <form asp-action="SetPermission" asp-route-id="@Model.Id" method="post" id="permForm">
+                        <label class="form-label fw-semibold">Выдать права пользователю:</label>
+                        <select name="userId" class="form-select form-select-sm mb-2" required>
+                            <option value="">— выберите пользователя —</option>
+                            @if (ViewBag.Users != null)
+                            {
+                                foreach (var u in (List<CMDocumentRepository.Application.DTOs.UserDto>)ViewBag.Users)
+                                {
+                                    <option value="@u.Id">@u.LastName @u.FirstName (@u.UserName)</option>
+                                }
+                            }
+                        </select>
+                        <div class="mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="canRead" value="true" id="permRead" checked>
+                                <label class="form-check-label" for="permRead">Просмотр</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="canEdit" value="true" id="permEdit">
+                                <label class="form-check-label" for="permEdit">Редактирование</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="canApprove" value="true" id="permApprove">
+                                <label class="form-check-label" for="permApprove">Согласование</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="canDelete" value="true" id="permDelete">
+                                <label class="form-check-label" for="permDelete">Удаление</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-person-plus"></i> Выдать права
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
     </div>
 </div>
 
@@ -375,3 +479,21 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Кнопка «Изменить» в таблице прав: заполняет форму выдачи прав текущими значениями
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.perm-edit');
+            if (!btn) return;
+            const form = document.getElementById('permForm');
+            if (!form) return;
+            form.querySelector('select[name="userId"]').value = btn.getAttribute('data-user-id');
+            form.querySelector('#permRead').checked = btn.getAttribute('data-can-read') === 'true';
+            form.querySelector('#permEdit').checked = btn.getAttribute('data-can-edit') === 'true';
+            form.querySelector('#permApprove').checked = btn.getAttribute('data-can-approve') === 'true';
+            form.querySelector('#permDelete').checked = btn.getAttribute('data-can-delete') === 'true';
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    </script>
+}

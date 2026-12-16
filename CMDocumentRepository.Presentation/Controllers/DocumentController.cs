@@ -114,7 +114,44 @@ public class DocumentController : Controller
         ViewBag.ApprovalId = approvalId;
         ViewBag.RejectionComment = rejectionComment;
 
+        // Права доступа к документу
+        var permissions = await _mediator.Send(new GetDocumentPermissionsQuery { DocumentId = id });
+        ViewBag.Permissions = permissions;
+        ViewBag.Users = await _mediator.Send(new GetAllUsersQuery());
+        ViewBag.CanManagePermissions = User.IsInRole("SuperAdmin") || User.IsInRole("Admin")
+            || (userId.HasValue && document.CreatedBy == userId.Value);
+
         return View(document);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPermission(Guid id, Guid userId, bool canRead, bool canEdit, bool canApprove, bool canDelete)
+    {
+        await _mediator.Send(new SetDocumentPermissionCommand
+        {
+            DocumentId = id,
+            UserId = userId,
+            CanRead = canRead,
+            CanEdit = canEdit,
+            CanApprove = canApprove,
+            CanDelete = canDelete
+        });
+        TempData["Success"] = "Права доступа обновлены";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemovePermission(Guid id, Guid userId)
+    {
+        await _mediator.Send(new RemoveDocumentPermissionCommand
+        {
+            DocumentId = id,
+            UserId = userId
+        });
+        TempData["Success"] = "Права доступа отозваны";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]
