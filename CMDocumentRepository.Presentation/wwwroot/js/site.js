@@ -175,6 +175,11 @@ function initSearchAutocomplete() {
                 span.className = 'text-muted ms-2 small';
                 span.textContent = d.number || '';
                 btn.appendChild(span);
+                // Не даём полю потерять фокус при клике на подсказку,
+                // иначе onchange отправит форму до выбора значения
+                btn.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                });
                 btn.addEventListener('click', function () {
                     input.value = d.title;
                     hideBox();

@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Документы";
+    string listAction = ViewBag.ListAction as string ?? "Index";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -21,13 +22,13 @@
 <!-- Фильтры -->
 <div class="card mb-4">
     <div class="card-body">
-        <form asp-action="Index" method="get" class="row g-3">
+        <form asp-action="@listAction" method="get" class="row g-3">
             <div class="col-md-3 autocomplete-wrap">
                 <input type="text" name="keyword" value="@ViewBag.CurrentKeyword" class="form-control" placeholder="Поиск по названию, номеру..."
-                       autocomplete="off" data-autocomplete-url="@Url.Action("Suggest", "Search")" />
+                       autocomplete="off" data-autocomplete-url="@Url.Action("Suggest", "Search")" onchange="this.form.submit()" />
             </div>
             <div class="col-md-2">
-                <select name="status" class="form-select">
+                <select name="status" class="form-select" onchange="this.form.submit()">
                     <option value="">Все статусы</option>
                     <option value="Draft" selected="@(ViewBag.CurrentStatus?.ToString() == "Draft")">Черновик</option>
                     <option value="PendingApproval" selected="@(ViewBag.CurrentStatus?.ToString() == "PendingApproval")">На согласовании</option>
@@ -38,7 +39,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <select name="categoryId" class="form-select">
+                <select name="categoryId" class="form-select" onchange="this.form.submit()">
                     <option value="">Все категории</option>
                     @if (ViewBag.Categories != null)
                     {
@@ -50,7 +51,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <select name="documentTypeId" class="form-select">
+                <select name="documentTypeId" class="form-select" onchange="this.form.submit()">
                     <option value="">Все типы</option>
                     @if (ViewBag.DocumentTypes != null)
                     {
@@ -62,7 +63,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <select name="pageSize" class="form-select">
+                <select name="pageSize" class="form-select" onchange="this.form.submit()">
                     <option value="5">5 на странице</option>
                     <option value="10" selected="@(Model.PageSize == 10)">10 на странице</option>
                     <option value="25" selected="@(Model.PageSize == 25)">25 на странице</option>
@@ -188,7 +189,7 @@
         <nav>
             <ul class="pagination justify-content-center">
                 <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
-                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-pageSize="@Model.PageSize"
+                    <a class="page-link" asp-action="@listAction" asp-route-page="@(Model.PageNumber - 1)" asp-route-pageSize="@Model.PageSize"
                        asp-route-keyword="@ViewBag.CurrentKeyword" asp-route-status="@ViewBag.CurrentStatus"
                        asp-route-categoryId="@ViewBag.CurrentCategoryId" asp-route-documentTypeId="@ViewBag.CurrentDocumentTypeId">
                         &laquo;
@@ -198,7 +199,7 @@
                 @for (int i = 1; i <= Model.TotalPages; i++)
                 {
                     <li class="page-item @(i == Model.PageNumber ? "active" : "")">
-                        <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-pageSize="@Model.PageSize"
+                        <a class="page-link" asp-action="@listAction" asp-route-page="@i" asp-route-pageSize="@Model.PageSize"
                            asp-route-keyword="@ViewBag.CurrentKeyword" asp-route-status="@ViewBag.CurrentStatus"
                            asp-route-categoryId="@ViewBag.CurrentCategoryId" asp-route-documentTypeId="@ViewBag.CurrentDocumentTypeId">
                             @i
@@ -207,7 +208,7 @@
                 }
 
                 <li class="page-item @(Model.HasNext ? "" : "disabled")">
-                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-pageSize="@Model.PageSize"
+                    <a class="page-link" asp-action="@listAction" asp-route-page="@(Model.PageNumber + 1)" asp-route-pageSize="@Model.PageSize"
                        asp-route-keyword="@ViewBag.CurrentKeyword" asp-route-status="@ViewBag.CurrentStatus"
                        asp-route-categoryId="@ViewBag.CurrentCategoryId" asp-route-documentTypeId="@ViewBag.CurrentDocumentTypeId">
                         &raquo;

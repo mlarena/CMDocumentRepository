@@ -47,6 +47,12 @@
                                         @task.Title
                                     </strong>
                                 </div>
+                                @if (!string.IsNullOrEmpty(task.AssigneeName))
+                                {
+                                    <div class="text-muted small" style="margin-top:6px; font-size:0.78rem;">
+                                        <i class="bi bi-person-check"></i>&nbsp;<span>Согласующий: @task.AssigneeName</span>
+                                    </div>
+                                }
                                 @if (task.DueDate.HasValue)
                                 {
                                     <div class="text-muted small" style="margin-top:6px; font-size:0.78rem;">

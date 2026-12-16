@@ -516,35 +516,60 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
 
 public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsForApprovalQuery, List<DocumentDto>>
 {
-    private readonly IApprovalRepository _approvalRepository;
     private readonly IDocumentRepository _documentRepository;
+    private readonly ICategoryRepository _categoryRepository;
+    private readonly IDocumentTypeRepository _typeRepository;
+    private readonly IUserRepository _userRepository;
 
-    public GetDocumentsForApprovalQueryHandler(IApprovalRepository approvalRepository, IDocumentRepository documentRepository)
+    public GetDocumentsForApprovalQueryHandler(
+        IDocumentRepository documentRepository,
+        ICategoryRepository categoryRepository,
+        IDocumentTypeRepository typeRepository,
+        IUserRepository userRepository)
     {
-        _approvalRepository = approvalRepository;
         _documentRepository = documentRepository;
+        _categoryRepository = categoryRepository;
+        _typeRepository = typeRepository;
+        _userRepository = userRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetDocumentsForApprovalQuery request, CancellationToken cancellationToken)
     {
-        var pendingApprovals = await _approvalRepository.GetPendingByApproverAsync(request.UserId);
-        var result = new List<DocumentDto>();
+        // Все документы, находящиеся на согласовании
+        var docs = await _documentRepository.GetByStatusAsync(Domain.Enums.DocumentStatus.PendingApproval);
 
-        foreach (var approval in pendingApprovals)
+        var categories = (await _categoryRepository.GetAllAsync()).ToDictionary(c => c.Id, c => c.Name);
+        var types = (await _typeRepository.GetAllAsync()).ToDictionary(t => t.Id, t => t.Name);
+        var users = (await _userRepository.GetAllAsync()).ToDictionary(u => u.Id);
+
+        var result = new List<DocumentDto>();
+        foreach (var doc in docs)
         {
-            var doc = await _documentRepository.GetByIdAsync(approval.DocumentId);
-            if (doc != null)
+            categories.TryGetValue(doc.CategoryId, out var catName);
+            types.TryGetValue(doc.DocumentTypeId, out var typeName);
+            users.TryGetValue(doc.CreatedBy, out var creator);
+
+            result.Add(new DocumentDto
             {
-                result.Add(new DocumentDto
-                {
-                    Id = doc.Id,
-                    DocumentNumber = doc.DocumentNumber,
-                    Title = doc.Title,
-                    Status = doc.Status,
-                    CreatedAt = doc.CreatedAt,
-                    FileExtension = doc.FileExtension
-                });
-            }
+                Id = doc.Id,
+                DocumentNumber = doc.DocumentNumber,
+                Title = doc.Title,
+                Description = doc.Description,
+                CategoryId = doc.CategoryId,
+                CategoryName = catName ?? "—",
+                DocumentTypeId = doc.DocumentTypeId,
+                DocumentTypeName = typeName ?? "—",
+                Version = doc.Version,
+                Status = doc.Status,
+                CreatedBy = doc.CreatedBy,
+                CreatorName = creator != null ? $"{creator.LastName} {creator.FirstName}" : "—",
+                CreatedAt = doc.CreatedAt,
+                ValidFrom = doc.ValidFrom,
+                ValidUntil = doc.ValidUntil,
+                FilePath = doc.FilePath,
+                FileSize = doc.FileSize,
+                FileExtension = doc.FileExtension
+            });
         }
 
         return result;
@@ -570,6 +595,8 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
             Id = doc.Id,
             DocumentNumber = doc.DocumentNumber,
             Title = doc.Title,
+            CategoryId = doc.CategoryId,
+            DocumentTypeId = doc.DocumentTypeId,
             Status = doc.Status,
             CreatedAt = doc.CreatedAt,
             DeletedAt = doc.DeletedAt,
@@ -762,6 +789,8 @@ public class GetAllTasksQueryHandler : IRequestHandler<GetAllTasksQuery, List<Ta
         if (request.Priority.HasValue)
             tasks = tasks.Where(t => t.Priority == request.Priority.Value);
 
+        var users = (await _userRepository.GetAllAsync()).ToDictionary(u => u.Id);
+
         return tasks.Select(t => new TaskDto
         {
             Id = t.Id,
@@ -770,7 +799,13 @@ public class GetAllTasksQueryHandler : IRequestHandler<GetAllTasksQuery, List<Ta
             Priority = t.Priority,
             Status = t.Status,
             AssigneeId = t.AssigneeId,
+            AssigneeName = t.AssigneeId.HasValue && users.TryGetValue(t.AssigneeId.Value, out var assignee)
+                ? $"{assignee.LastName} {assignee.FirstName}".Trim()
+                : null,
             CreatedBy = t.CreatedBy,
+            CreatorName = users.TryGetValue(t.CreatedBy, out var creator)
+                ? $"{creator.LastName} {creator.FirstName}".Trim()
+                : null,
             CreatedAt = t.CreatedAt,
             DueDate = t.DueDate,
             OrderNumber = t.OrderNumber,

@@ -37,41 +37,77 @@ public class DocumentController : Controller
             DocumentTypeId = documentTypeId
         });
 
+        await SetupFilterViewBag("Index", status, categoryId, documentTypeId, keyword);
+        return View(result);
+    }
+
+    public async Task<IActionResult> MyDocuments(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    {
+        var userId = GetUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+
+        var documents = await _mediator.Send(new GetMyDocumentsQuery { UserId = userId.Value });
+        return await BuildFilteredView(documents, "MyDocuments", page, pageSize, status, categoryId, documentTypeId, keyword);
+    }
+
+    public async Task<IActionResult> ForApproval(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    {
+        var userId = GetUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+
+        // Все документы, находящиеся на согласовании
+        var documents = await _mediator.Send(new GetDocumentsForApprovalQuery { UserId = userId.Value });
+        return await BuildFilteredView(documents, "ForApproval", page, pageSize, status ?? DocumentStatus.PendingApproval, categoryId, documentTypeId, keyword);
+    }
+
+    public async Task<IActionResult> Trash(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    {
+        var documents = await _mediator.Send(new GetDeletedDocumentsQuery());
+        return await BuildFilteredView(documents, "Trash", page, pageSize, status, categoryId, documentTypeId, keyword);
+    }
+
+    /// <summary>Фильтрация и пагинация списка документов для общего представления Index</summary>
+    private async Task<IActionResult> BuildFilteredView(
+        List<DocumentDto> documents, string listAction, int page, int pageSize,
+        DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 10;
+
+        IEnumerable<DocumentDto> filtered = documents;
+        if (status.HasValue)
+            filtered = filtered.Where(d => d.Status == status.Value);
+        if (categoryId.HasValue)
+            filtered = filtered.Where(d => d.CategoryId == categoryId.Value);
+        if (documentTypeId.HasValue)
+            filtered = filtered.Where(d => d.DocumentTypeId == documentTypeId.Value);
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var kw = keyword.Trim();
+            filtered = filtered.Where(d =>
+                (d.Title?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (d.DocumentNumber?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (d.Description?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+
+        var list = filtered.ToList();
+        var items = list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        var result = PagedResult<DocumentDto>.Create(items, list.Count, page, pageSize);
+
+        await SetupFilterViewBag(listAction, status, categoryId, documentTypeId, keyword);
+        return View("Index", result);
+    }
+
+    /// <summary>Заполнение ViewBag для фильтров (справочники + текущие значения)</summary>
+    private async Task SetupFilterViewBag(string listAction, DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword)
+    {
         ViewBag.DocumentTypes = await _mediator.Send(new GetAllDocumentTypesQuery());
         ViewBag.Categories = await _mediator.Send(new GetAllCategoriesQuery());
         ViewBag.CurrentStatus = status;
         ViewBag.CurrentCategoryId = categoryId;
         ViewBag.CurrentDocumentTypeId = documentTypeId;
         ViewBag.CurrentKeyword = keyword;
-
-        return View(result);
-    }
-
-    public async Task<IActionResult> MyDocuments()
-    {
-        var userId = GetUserId();
-        if (!userId.HasValue) return RedirectToAction("Login", "Account");
-
-        var documents = await _mediator.Send(new GetMyDocumentsQuery { UserId = userId.Value });
-        var result = PagedResult<DocumentDto>.Create(documents, documents.Count, 1, documents.Count);
-        return View("Index", result);
-    }
-
-    public async Task<IActionResult> ForApproval()
-    {
-        var userId = GetUserId();
-        if (!userId.HasValue) return RedirectToAction("Login", "Account");
-
-        var documents = await _mediator.Send(new GetDocumentsForApprovalQuery { UserId = userId.Value });
-        var result = PagedResult<DocumentDto>.Create(documents, documents.Count, 1, documents.Count);
-        return View("Index", result);
-    }
-
-    public async Task<IActionResult> Trash()
-    {
-        var documents = await _mediator.Send(new GetDeletedDocumentsQuery());
-        var result = PagedResult<DocumentDto>.Create(documents, documents.Count, 1, documents.Count);
-        return View("Index", result);
+        ViewBag.ListAction = listAction;
     }
 
     public async Task<IActionResult> Details(Guid id)

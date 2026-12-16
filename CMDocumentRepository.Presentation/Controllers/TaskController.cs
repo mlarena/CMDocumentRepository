@@ -39,6 +39,8 @@ public class TaskController : Controller
     [HttpPost]
     public async Task<IActionResult> Move([FromBody] MoveTaskDto model)
     {
+        if (model == null) return BadRequest();
+
         var userId = GetUserId();
         if (!userId.HasValue) return Unauthorized();
 

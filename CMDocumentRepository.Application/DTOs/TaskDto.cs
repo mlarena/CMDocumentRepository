@@ -1,4 +1,5 @@
 using CMDocumentRepository.Domain.Enums;
+using System.Text.Json.Serialization;
 
 namespace CMDocumentRepository.Application.DTOs;
 
@@ -43,5 +44,7 @@ public record MoveTaskDto
 {
     public Guid TaskId { get; init; }
     public int NewOrder { get; init; }
+    // Приходит строкой из JS ("Backlog"/"InProgress"/...) — нужен строковый конвертер enum
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public AppTaskStatus NewStatus { get; init; }
 }
