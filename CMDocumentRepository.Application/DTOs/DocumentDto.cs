@@ -30,6 +30,8 @@ public record DocumentDto
     public bool IsDeleted { get; init; }
     public DateTime? DeletedAt { get; init; }
     public string? FileName { get; init; }
+    /// <summary>Пользователи с выданными правами на документ (колонка «Доступы»)</summary>
+    public List<DocumentPermissionDto> Permissions { get; set; } = new();
 }
 
 public record CreateDocumentDto

@@ -23,6 +23,7 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
     private readonly ICategoryRepository _categoryRepository;
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IDocumentPermissionRepository _permissionRepository;
     private readonly ISearchService? _searchService;
 
     public GetPagedDocumentsQueryHandler(
@@ -30,12 +31,14 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
         IUserRepository userRepository,
+        IDocumentPermissionRepository permissionRepository,
         ISearchService? searchService = null)
     {
         _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
+        _permissionRepository = permissionRepository;
         _searchService = searchService;
     }
 
@@ -115,6 +118,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
             });
         }
 
+        // Колонка «Доступы»: пользователи с выданными правами
+        await DocumentPermissionFiller.FillAsync(dtos, _permissionRepository, _userRepository);
         return PagedResult<DocumentDto>.Create(dtos, totalCount, request.PageNumber, request.PageSize);
     }
 }

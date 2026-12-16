@@ -25,6 +25,15 @@ public class DocumentPermissionRepository : Repository<DocumentPermission>, IDoc
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<DocumentPermission>> GetByDocumentIdsAsync(IEnumerable<Guid> documentIds)
+    {
+        var ids = documentIds.ToList();
+        return await _dbSet
+            .Where(dp => ids.Contains(dp.DocumentId))
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
     public async Task<DocumentPermission?> GetByDocumentAndUserAsync(Guid documentId, Guid userId)
     {
         return await _dbSet

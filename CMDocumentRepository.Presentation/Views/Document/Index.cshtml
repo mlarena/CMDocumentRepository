@@ -79,12 +79,17 @@
     </div>
 </div>
 
-<p class="text-muted">Найдено документов: @Model.TotalCount</p>
-
 @if (Model.Items.Any())
 {
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <p class="text-muted mb-0">Найдено документов: @Model.TotalCount</p>
+        <button type="button" class="btn btn-sm btn-outline-secondary toggle-access-btn" onclick="toggleAccessColumn()">
+            <i class="bi bi-eye-slash"></i> Скрыть доступы
+        </button>
+    </div>
+
     <div class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-hover documents-table">
             <thead class="table-light">
                 <tr>
                     <th>Номер</th>
@@ -95,6 +100,7 @@
                     <th>Статус</th>
                     <th>Срок действия</th>
                     <th>Дата</th>
+                    <th class="access-col">Доступы</th>
                     <th></th>
                 </tr>
             </thead>
@@ -172,6 +178,24 @@
                             }
                         </td>
                         <td>@doc.CreatedAt.ToString("dd.MM.yyyy")</td>
+                        <td class="access-col">
+                            @if (doc.Permissions != null && doc.Permissions.Count > 0)
+                            {
+                                @foreach (var p in doc.Permissions)
+                                {
+                                    var rights = new List<string>();
+                                    if (p.CanRead) rights.Add("чтение");
+                                    if (p.CanEdit) rights.Add("изменение");
+                                    if (p.CanApprove) rights.Add("согласование");
+                                    if (p.CanDelete) rights.Add("удаление");
+                                    <span class="badge bg-secondary me-1" title="@string.Join(", ", rights)">@p.UserName</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
                         <td>
                             <a asp-action="Details" asp-route-id="@doc.Id" class="btn btn-sm btn-outline-primary">
                                 <i class="bi bi-eye"></i>

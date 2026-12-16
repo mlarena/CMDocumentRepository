@@ -47,6 +47,16 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Document>> GetAccessibleToUserAsync(Guid userId)
+    {
+        // Документы пользователя: созданные им ИЛИ с выданными ему правами (хоть каким-то)
+        return await _dbSet
+            .Where(d => !d.IsDeleted &&
+                (d.CreatedBy == userId || d.Permissions.Any(p => p.UserId == userId)))
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<Document>> SearchAsync(
         string keyword,
         DocumentStatus? status,

@@ -99,19 +99,27 @@ public class UserController : Controller
     {
         if (!ModelState.IsValid) return View(model);
 
-        var command = new UpdateUserCommand
+        try
         {
-            Id = id,
-            Email = model.Email,
-            FirstName = model.FirstName,
-            LastName = model.LastName,
-            MiddleName = model.MiddleName,
-            Role = model.Role,
-            IsActive = model.IsActive
-        };
+            var command = new UpdateUserCommand
+            {
+                Id = id,
+                Email = model.Email,
+                FirstName = model.FirstName,
+                LastName = model.LastName,
+                MiddleName = model.MiddleName,
+                Role = model.Role,
+                IsActive = model.IsActive
+            };
 
-        var user = await _mediator.Send(command);
-        return RedirectToAction(nameof(Details), new { id = user.Id });
+            var user = await _mediator.Send(command);
+            return RedirectToAction(nameof(Details), new { id = user.Id });
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(model);
+        }
     }
 
     [HttpPost]

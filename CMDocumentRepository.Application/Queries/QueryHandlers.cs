@@ -255,19 +255,22 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
     private readonly ICategoryRepository _categoryRepository;
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IDocumentPermissionRepository _permissionRepository;
 
     public SearchDocumentsQueryHandler(
         ISearchService searchService,
         IDocumentRepository documentRepository,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IDocumentPermissionRepository permissionRepository)
     {
         _searchService = searchService;
         _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
+        _permissionRepository = permissionRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(SearchDocumentsQuery request, CancellationToken cancellationToken)
@@ -335,6 +338,8 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
             });
         }
 
+        // Колонка «Доступы»: пользователи с выданными правами
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
         return result;
     }
 }
@@ -464,34 +469,38 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
     private readonly ICategoryRepository _categoryRepository;
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IDocumentPermissionRepository _permissionRepository;
 
     public GetMyDocumentsQueryHandler(
         IDocumentRepository documentRepository,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IDocumentPermissionRepository permissionRepository)
     {
         _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
+        _permissionRepository = permissionRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetMyDocumentsQuery request, CancellationToken cancellationToken)
     {
-        var docs = await _documentRepository.GetByCreatorAsync(request.UserId);
+        // Все документы пользователя: созданные им ИЛИ с выданными ему правами (хоть какими)
+        var docs = await _documentRepository.GetAccessibleToUserAsync(request.UserId);
 
         // Scope: фильтрация по текущей организации
         if (request.OrganizationId.HasValue)
             docs = docs.Where(d => d.OrganizationId == request.OrganizationId.Value).ToList();
 
+        var categories = (await _categoryRepository.GetAllAsync()).ToDictionary(c => c.Id);
+        var types = (await _typeRepository.GetAllAsync()).ToDictionary(t => t.Id);
+        var users = (await _userRepository.GetAllAsync()).ToDictionary(u => u.Id);
+
         var result = new List<DocumentDto>();
         foreach (var doc in docs)
         {
-            var cat = await _categoryRepository.GetByIdAsync(doc.CategoryId);
-            var typ = await _typeRepository.GetByIdAsync(doc.DocumentTypeId);
-            var creator = await _userRepository.GetByIdAsync(doc.CreatedBy);
-
             result.Add(new DocumentDto
             {
                 Id = doc.Id,
@@ -500,13 +509,13 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
                 Description = doc.Description,
                 OrganizationId = doc.OrganizationId,
                 CategoryId = doc.CategoryId,
-                CategoryName = cat?.Name ?? "—",
+                CategoryName = categories.TryGetValue(doc.CategoryId, out var cat) ? cat.Name : "—",
                 DocumentTypeId = doc.DocumentTypeId,
-                DocumentTypeName = typ?.Name ?? "—",
+                DocumentTypeName = types.TryGetValue(doc.DocumentTypeId, out var typ) ? typ.Name : "—",
                 Version = doc.Version,
                 Status = doc.Status,
                 CreatedBy = doc.CreatedBy,
-                CreatorName = creator != null ? $"{creator.LastName} {creator.FirstName}" : "—",
+                CreatorName = users.TryGetValue(doc.CreatedBy, out var creator) ? $"{creator.LastName} {creator.FirstName}" : "—",
                 CreatedAt = doc.CreatedAt,
                 ValidFrom = doc.ValidFrom,
                 ValidUntil = doc.ValidUntil,
@@ -515,6 +524,9 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
                 FileExtension = doc.FileExtension
             });
         }
+
+        // Колонка «Доступы»: пользователи с выданными правами
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
         return result;
     }
 }
@@ -525,17 +537,20 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
     private readonly ICategoryRepository _categoryRepository;
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IDocumentPermissionRepository _permissionRepository;
 
     public GetDocumentsForApprovalQueryHandler(
         IDocumentRepository documentRepository,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IDocumentPermissionRepository permissionRepository)
     {
         _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
+        _permissionRepository = permissionRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetDocumentsForApprovalQuery request, CancellationToken cancellationToken)
@@ -582,6 +597,8 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
             });
         }
 
+        // Колонка «Доступы»: пользователи с выданными правами
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
         return result;
     }
 }
@@ -589,10 +606,17 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
 public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumentsQuery, List<DocumentDto>>
 {
     private readonly IDocumentRepository _documentRepository;
+    private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IUserRepository _userRepository;
 
-    public GetDeletedDocumentsQueryHandler(IDocumentRepository documentRepository)
+    public GetDeletedDocumentsQueryHandler(
+        IDocumentRepository documentRepository,
+        IDocumentPermissionRepository permissionRepository,
+        IUserRepository userRepository)
     {
         _documentRepository = documentRepository;
+        _permissionRepository = permissionRepository;
+        _userRepository = userRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetDeletedDocumentsQuery request, CancellationToken cancellationToken)
@@ -604,7 +628,7 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
         if (request.OrganizationId.HasValue)
             deleted = deleted.Where(d => d.OrganizationId == request.OrganizationId.Value);
 
-        return deleted.Select(doc => new DocumentDto
+        var result = deleted.Select(doc => new DocumentDto
         {
             Id = doc.Id,
             DocumentNumber = doc.DocumentNumber,
@@ -617,6 +641,10 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
             DeletedAt = doc.DeletedAt,
             IsDeleted = true
         }).ToList();
+
+        // Колонка «Доступы»: пользователи с выданными правами
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
+        return result;
     }
 }
 

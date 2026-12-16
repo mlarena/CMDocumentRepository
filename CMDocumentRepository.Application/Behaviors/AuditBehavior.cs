@@ -265,6 +265,14 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
         {
             result = await next();
         }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            // Ожидаемые бизнес-ошибки (дубликат, не найдено, валидация) — без стека,
+            // чтобы не засорять лог. Сообщение показывается пользователю контроллером.
+            _logger.LogInformation("Бизнес-ошибка при выполнении команды {CommandType}: {Message}",
+                typeof(TRequest).Name, ex.Message);
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Ошибка при выполнении команды {CommandType}", typeof(TRequest).Name);

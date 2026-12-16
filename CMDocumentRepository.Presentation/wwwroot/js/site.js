@@ -215,12 +215,31 @@ function initSearchAutocomplete() {
     });
 }
 
+// Переключатель колонки «Доступы» в таблицах результатов (по умолчанию отображается)
+function applyAccessColumn(show) {
+    document.querySelectorAll('.documents-table').forEach(function (t) {
+        t.classList.toggle('hide-access-col', !show);
+    });
+    document.querySelectorAll('.toggle-access-btn').forEach(function (b) {
+        b.innerHTML = show
+            ? '<i class="bi bi-eye-slash"></i> Скрыть доступы'
+            : '<i class="bi bi-eye"></i> Показать доступы';
+    });
+}
+
+function toggleAccessColumn() {
+    var show = localStorage.getItem('showAccessColumns') !== 'false';
+    localStorage.setItem('showAccessColumns', show ? 'false' : 'true');
+    applyAccessColumn(!show);
+}
+
 // Инициализация
 document.addEventListener('DOMContentLoaded', function() {
     initTheme();
     initSize();
     initDatePickers();
     initSearchAutocomplete();
+    applyAccessColumn(localStorage.getItem('showAccessColumns') !== 'false');
     // Автоскрытие ошибок из query string
     var errContainer = document.getElementById('error-toast-container');
     if (errContainer) {

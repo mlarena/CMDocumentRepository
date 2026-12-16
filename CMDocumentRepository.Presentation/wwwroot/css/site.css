@@ -133,6 +133,12 @@ body {
   white-space: nowrap;
 }
 
+/* Скрытие колонки «Доступы» в таблицах результатов */
+.documents-table.hide-access-col th.access-col,
+.documents-table.hide-access-col td.access-col {
+  display: none;
+}
+
 .badge-status {
   font-size: 0.75rem;
 }
