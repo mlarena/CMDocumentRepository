@@ -12,6 +12,7 @@ public class AppTaskConfiguration : IEntityTypeConfiguration<AppTask>
         builder.Property(t => t.Title).HasMaxLength(500).IsRequired();
         builder.Property(t => t.Description).HasMaxLength(2000);
         builder.Property(t => t.Status).HasMaxLength(50).IsRequired();
+        builder.HasIndex(t => t.OrganizationId);
 
         builder.HasOne(t => t.Assignee)
             .WithMany()

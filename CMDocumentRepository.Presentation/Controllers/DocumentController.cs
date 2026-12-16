@@ -34,7 +34,8 @@ public class DocumentController : Controller
             Keyword = keyword,
             Status = status,
             CategoryId = categoryId,
-            DocumentTypeId = documentTypeId
+            DocumentTypeId = documentTypeId,
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext)
         });
 
         await SetupFilterViewBag("Index", status, categoryId, documentTypeId, keyword);
@@ -46,7 +47,7 @@ public class DocumentController : Controller
         var userId = GetUserId();
         if (!userId.HasValue) return RedirectToAction("Login", "Account");
 
-        var documents = await _mediator.Send(new GetMyDocumentsQuery { UserId = userId.Value });
+        var documents = await _mediator.Send(new GetMyDocumentsQuery { UserId = userId.Value, OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
         return await BuildFilteredView(documents, "MyDocuments", page, pageSize, status, categoryId, documentTypeId, keyword);
     }
 
@@ -56,13 +57,13 @@ public class DocumentController : Controller
         if (!userId.HasValue) return RedirectToAction("Login", "Account");
 
         // Все документы, находящиеся на согласовании
-        var documents = await _mediator.Send(new GetDocumentsForApprovalQuery { UserId = userId.Value });
+        var documents = await _mediator.Send(new GetDocumentsForApprovalQuery { UserId = userId.Value, OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
         return await BuildFilteredView(documents, "ForApproval", page, pageSize, status ?? DocumentStatus.PendingApproval, categoryId, documentTypeId, keyword);
     }
 
     public async Task<IActionResult> Trash(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
     {
-        var documents = await _mediator.Send(new GetDeletedDocumentsQuery());
+        var documents = await _mediator.Send(new GetDeletedDocumentsQuery { OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
         return await BuildFilteredView(documents, "Trash", page, pageSize, status, categoryId, documentTypeId, keyword);
     }
 
@@ -225,6 +226,7 @@ public class DocumentController : Controller
         {
             Title = model.Title,
             Description = model.Description,
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext),
             CategoryId = model.CategoryId,
             DocumentTypeId = model.DocumentTypeId,
             ValidFrom = model.ValidFrom,

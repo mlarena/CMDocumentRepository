@@ -25,14 +25,15 @@ public class TaskController : Controller
         {
             Status = status,
             AssigneeId = assigneeId,
-            Priority = priority
+            Priority = priority,
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext)
         });
         return View(tasks);
     }
 
     public async Task<IActionResult> Kanban()
     {
-        var allTasks = await _mediator.Send(new GetAllTasksQuery());
+        var allTasks = await _mediator.Send(new GetAllTasksQuery { OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
         return View(allTasks);
     }
 
@@ -84,7 +85,8 @@ public class TaskController : Controller
             Priority = model.Priority,
             AssigneeId = model.AssigneeId,
             DueDate = model.DueDate,
-            CreatedBy = userId.Value
+            CreatedBy = userId.Value,
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext)
         };
 
         var task = await _mediator.Send(command);

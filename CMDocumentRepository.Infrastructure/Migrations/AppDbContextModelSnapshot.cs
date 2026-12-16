@@ -51,6 +51,9 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Property<int>("OrderNumber")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
 
@@ -71,6 +74,8 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.HasIndex("AssigneeId");
 
                     b.HasIndex("CreatedBy");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("Tasks");
                 });
@@ -267,6 +272,9 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("integer");
@@ -302,6 +310,8 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("DocumentTypeId");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("Status");
 
@@ -438,6 +448,177 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("DocumentVersions");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Organization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ShortName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShortName")
+                        .IsUnique();
+
+                    b.ToTable("Organizations");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Product", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Appearance")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Designation")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EquipmentType")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("VersionNumberType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.ProductCharacteristic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductCharacteristics");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.ProductDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DocumentKind")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductId", "DocumentId")
+                        .IsUnique();
+
+                    b.ToTable("ProductDocuments");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.SystemSetting", b =>
@@ -626,11 +807,18 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Organization", "Organization")
+                        .WithMany("Documents")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Category");
 
                     b.Navigation("Creator");
 
                     b.Navigation("DocumentType");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.DocumentPermission", b =>
@@ -671,6 +859,47 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Document");
                 });
 
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Product", b =>
+                {
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Organization", "Organization")
+                        .WithMany("Products")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.ProductCharacteristic", b =>
+                {
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Product", "Product")
+                        .WithMany("Characteristics")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.ProductDocument", b =>
+                {
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Product", "Product")
+                        .WithMany("Documents")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Category", b =>
                 {
                     b.Navigation("SubCategories");
@@ -683,6 +912,20 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Permissions");
 
                     b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Organization", b =>
+                {
+                    b.Navigation("Documents");
+
+                    b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Product", b =>
+                {
+                    b.Navigation("Characteristics");
+
+                    b.Navigation("Documents");
                 });
 #pragma warning restore 612, 618
         }

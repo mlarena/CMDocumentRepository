@@ -481,6 +481,10 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
     {
         var docs = await _documentRepository.GetByCreatorAsync(request.UserId);
 
+        // Scope: фильтрация по текущей организации
+        if (request.OrganizationId.HasValue)
+            docs = docs.Where(d => d.OrganizationId == request.OrganizationId.Value).ToList();
+
         var result = new List<DocumentDto>();
         foreach (var doc in docs)
         {
@@ -494,6 +498,7 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
                 DocumentNumber = doc.DocumentNumber,
                 Title = doc.Title,
                 Description = doc.Description,
+                OrganizationId = doc.OrganizationId,
                 CategoryId = doc.CategoryId,
                 CategoryName = cat?.Name ?? "—",
                 DocumentTypeId = doc.DocumentTypeId,
@@ -538,6 +543,10 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
         // Все документы, находящиеся на согласовании
         var docs = await _documentRepository.GetByStatusAsync(Domain.Enums.DocumentStatus.PendingApproval);
 
+        // Scope: фильтрация по текущей организации
+        if (request.OrganizationId.HasValue)
+            docs = docs.Where(d => d.OrganizationId == request.OrganizationId.Value).ToList();
+
         var categories = (await _categoryRepository.GetAllAsync()).ToDictionary(c => c.Id, c => c.Name);
         var types = (await _typeRepository.GetAllAsync()).ToDictionary(t => t.Id, t => t.Name);
         var users = (await _userRepository.GetAllAsync()).ToDictionary(u => u.Id);
@@ -555,6 +564,7 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
                 DocumentNumber = doc.DocumentNumber,
                 Title = doc.Title,
                 Description = doc.Description,
+                OrganizationId = doc.OrganizationId,
                 CategoryId = doc.CategoryId,
                 CategoryName = catName ?? "—",
                 DocumentTypeId = doc.DocumentTypeId,
@@ -588,13 +598,18 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
     public async Task<List<DocumentDto>> Handle(GetDeletedDocumentsQuery request, CancellationToken cancellationToken)
     {
         var docs = await _documentRepository.GetAllAsync();
-        var deleted = docs.Where(d => d.IsDeleted).ToList();
+        var deleted = docs.Where(d => d.IsDeleted);
+
+        // Scope: фильтрация по текущей организации
+        if (request.OrganizationId.HasValue)
+            deleted = deleted.Where(d => d.OrganizationId == request.OrganizationId.Value);
 
         return deleted.Select(doc => new DocumentDto
         {
             Id = doc.Id,
             DocumentNumber = doc.DocumentNumber,
             Title = doc.Title,
+            OrganizationId = doc.OrganizationId,
             CategoryId = doc.CategoryId,
             DocumentTypeId = doc.DocumentTypeId,
             Status = doc.Status,
@@ -788,6 +803,9 @@ public class GetAllTasksQueryHandler : IRequestHandler<GetAllTasksQuery, List<Ta
             tasks = tasks.Where(t => t.AssigneeId == request.AssigneeId.Value);
         if (request.Priority.HasValue)
             tasks = tasks.Where(t => t.Priority == request.Priority.Value);
+        // Scope: фильтрация по текущей организации
+        if (request.OrganizationId.HasValue)
+            tasks = tasks.Where(t => t.OrganizationId == request.OrganizationId.Value);
 
         var users = (await _userRepository.GetAllAsync()).ToDictionary(u => u.Id);
 

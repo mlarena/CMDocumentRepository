@@ -17,6 +17,10 @@ public class AppDbContext : DbContext
     public DbSet<AppTask> Tasks => Set<AppTask>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductCharacteristic> ProductCharacteristics => Set<ProductCharacteristic>();
+    public DbSet<ProductDocument> ProductDocuments => Set<ProductDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

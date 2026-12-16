@@ -8,6 +8,8 @@ public record DocumentDto
     public string DocumentNumber { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
+    public Guid? OrganizationId { get; init; }
+    public string? OrganizationName { get; init; }
     public Guid CategoryId { get; init; }
     public string? CategoryName { get; init; }
     public Guid DocumentTypeId { get; init; }
@@ -34,6 +36,7 @@ public record CreateDocumentDto
 {
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
+    public Guid? OrganizationId { get; init; }
     public Guid CategoryId { get; init; }
     public Guid DocumentTypeId { get; init; }
     public DateTime? ValidFrom { get; init; }

@@ -1,0 +1,18 @@
+@model List<CMDocumentRepository.Application.DTOs.OrganizationDto>
+@{
+    var currentId = ViewBag.CurrentOrganizationId as Guid?;
+}
+
+<form asp-controller="Home" asp-action="SelectOrganization" method="post" class="d-flex align-items-center">
+    @Html.AntiForgeryToken()
+    <i class="bi bi-building me-2"></i>
+    <select name="organizationId" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="">Организация не выбрана</option>
+        @foreach (var org in Model.Where(o => o.IsActive))
+        {
+            <option value="@org.Id" selected="@(currentId == org.Id)">
+                @org.ShortName — @org.Name
+            </option>
+        }
+    </select>
+</form>

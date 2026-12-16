@@ -107,7 +107,7 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
 
     public async Task<(List<Document> Items, int TotalCount)> GetPagedAsync(
         int pageNumber, int pageSize, string? keyword, DocumentStatus? status,
-        Guid? categoryId, Guid? documentTypeId, Guid? createdBy)
+        Guid? categoryId, Guid? documentTypeId, Guid? createdBy, Guid? organizationId = null)
     {
         var query = _dbSet.Where(d => !d.IsDeleted).AsQueryable();
 
@@ -130,6 +130,10 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
 
         if (createdBy.HasValue)
             query = query.Where(d => d.CreatedBy == createdBy.Value);
+
+        // Scope: фильтрация по текущей организации
+        if (organizationId.HasValue)
+            query = query.Where(d => d.OrganizationId == organizationId.Value);
 
         var totalCount = await query.CountAsync();
 

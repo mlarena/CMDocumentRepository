@@ -1,0 +1,274 @@
+@model CMDocumentRepository.Application.DTOs.ProductDto
+@using CMDocumentRepository.Application.DTOs
+@{
+    ViewData["Title"] = Model.Name;
+    var documents = (PagedResult<DocumentDto>?)ViewBag.Documents;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>
+        @Model.Name
+        @if (!string.IsNullOrEmpty(Model.Designation))
+        {
+            <code class="ms-2">@Model.Designation</code>
+        }
+    </h4>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+            <i class="bi bi-pencil"></i> Редактировать
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> К списку
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="bi bi-check-circle"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show">
+        <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row">
+    <!-- Справочная информация -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">Справочная информация</h5></div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th class="text-muted" style="width: 40%;">Организация</th>
+                        <td><span class="badge bg-primary">@Model.OrganizationName</span></td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">Тип оборудования</th>
+                        <td>@(Model.EquipmentType ?? "—")</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">Тип номера версии</th>
+                        <td>@(Model.VersionNumberType ?? "—")</td>
+                    </tr>
+                    <tr>
+                        <th class="text-muted">Статус</th>
+                        <td>
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success">Изготавливается</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-dark">Снят с производства</span>
+                            }
+                        </td>
+                    </tr>
+                </table>
+
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <h6 class="text-muted">Описание</h6>
+                    <p>@Model.Description</p>
+                }
+            </div>
+        </div>
+
+        <!-- Внешний вид -->
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">Внешний вид</h5></div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(Model.ImagePath))
+                {
+                    <img src="@Model.ImagePath" class="img-fluid rounded mb-2" alt="@Model.Name" />
+                }
+                else
+                {
+                    <div class="bg-light text-center text-muted rounded p-5 mb-2">
+                        <i class="bi bi-box-seam" style="font-size: 3rem;"></i>
+                        <div>Изображение не загружено</div>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Appearance))
+                {
+                    <p class="mb-0">@Model.Appearance</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Характеристики и документы -->
+    <div class="col-md-6">
+        <!-- Основные характеристики -->
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">Основные характеристики</h5></div>
+            <div class="card-body">
+                @if (Model.Characteristics.Any())
+                {
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Характеристика</th>
+                                <th>Значение</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.Characteristics)
+                            {
+                                <tr>
+                                    <td>@c.Name</td>
+                                    <td>@c.Value @(c.Unit ?? "")</td>
+                                    <td class="text-end">
+                                        <form asp-action="RemoveCharacteristic" asp-route-id="@c.Id" asp-route-productId="@Model.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="text-muted mb-2">Характеристики не заданы</p>
+                }
+
+                <!-- Форма добавления характеристики -->
+                <form asp-action="AddCharacteristic" method="post" class="row g-2 mt-1">
+                    <input type="hidden" name="ProductId" value="@Model.Id" />
+                    <div class="col-md-4">
+                        <input name="Name" class="form-control form-control-sm" placeholder="Название *" required />
+                    </div>
+                    <div class="col-md-4">
+                        <input name="Value" class="form-control form-control-sm" placeholder="Значение *" required />
+                    </div>
+                    <div class="col-md-3">
+                        <input name="Unit" class="form-control form-control-sm" placeholder="Ед. изм." />
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-plus"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Разрешительные документы -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Разрешительные документы</h5>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#docModal">
+                    <i class="bi bi-plus-circle"></i> Добавить документ
+                </button>
+            </div>
+            <div class="card-body">
+                @if (Model.Documents.Any())
+                {
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Вид документа</th>
+                                <th>Документ</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Documents)
+                            {
+                                <tr>
+                                    <td><span class="badge bg-info text-dark">@d.DocumentKind</span></td>
+                                    <td>
+                                        <a asp-controller="Document" asp-action="Details" asp-route-id="@d.DocumentId">
+                                            @d.DocumentTitle
+                                        </a>
+                                        <div class="small text-muted">@d.DocumentNumber</div>
+                                        @if (!string.IsNullOrEmpty(d.Note))
+                                        {
+                                            <div class="small text-muted">@d.Note</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <form asp-action="RemoveDocument" asp-route-id="@d.Id" asp-route-productId="@Model.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Разрешительные документы не привязаны</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно выбора документа -->
+<div class="modal fade" id="docModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="AddDocument" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавить разрешительный документ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="ProductId" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Вид разрешительного документа *</label>
+                        <select name="DocumentKind" class="form-select" required>
+                            <option value="Сертификат соответствия">Сертификат соответствия</option>
+                            <option value="Декларация соответствия">Декларация соответствия</option>
+                            <option value="Паспорт изделия">Паспорт изделия</option>
+                            <option value="Руководство по эксплуатации">Руководство по эксплуатации</option>
+                            <option value="Протокол испытаний">Протокол испытаний</option>
+                            <option value="Другое">Другое</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Документ *</label>
+                        <select name="DocumentId" class="form-select" required>
+                            <option value="">-- Выберите документ --</option>
+                            @if (documents != null)
+                            {
+                                @foreach (var doc in documents.Items)
+                                {
+                                    <option value="@doc.Id">@doc.DocumentNumber — @doc.Title</option>
+                                }
+                            }
+                        </select>
+                        <div class="form-text">Можно указать уже загруженные в систему документы</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Примечание</label>
+                        <input name="Note" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Добавить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

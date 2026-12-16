@@ -1,0 +1,77 @@
+@model CMDocumentRepository.Application.Commands.CreateProductCommand
+@{
+    ViewData["Title"] = "Новое изделие";
+    var organizations = (List<CMDocumentRepository.Application.DTOs.OrganizationDto>)ViewBag.Organizations;
+}
+
+<h4>Новое изделие</h4>
+<hr />
+
+<div class="row">
+    <div class="col-md-9">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="OrganizationId" class="form-label">Организация *</label>
+                <select asp-for="OrganizationId" class="form-select">
+                    <option value="">-- Выберите организацию --</option>
+                    @foreach (var org in organizations)
+                    {
+                        <option value="@org.Id">@org.Name (@org.ShortName)</option>
+                    }
+                </select>
+                <span asp-validation-for="OrganizationId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Наименование изделия *</label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Designation" class="form-label">Обозначение / артикул</label>
+                    <input asp-for="Designation" class="form-control" />
+                    <span asp-validation-for="Designation" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="EquipmentType" class="form-label">Тип оборудования</label>
+                    <input asp-for="EquipmentType" class="form-control" />
+                    <span asp-validation-for="EquipmentType" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VersionNumberType" class="form-label">Тип номера версии</label>
+                <input asp-for="VersionNumberType" class="form-control" placeholder="Например: 1.0 / R2 / 2024.3" />
+                <span asp-validation-for="VersionNumberType" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Appearance" class="form-label">Внешний вид</label>
+                <textarea asp-for="Appearance" class="form-control" rows="4" placeholder="Описание внешнего вида изделия"></textarea>
+                <span asp-validation-for="Appearance" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Краткое описание</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Изготавливается (активно)</label>
+            </div>
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Создать
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>

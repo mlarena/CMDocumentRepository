@@ -11,6 +11,7 @@ public class AppTask : BaseEntity
     public AppTaskStatus Status { get; set; } = AppTaskStatus.Backlog;
     public Guid? AssigneeId { get; set; }
     public Guid CreatedBy { get; set; }
+    public Guid? OrganizationId { get; set; }
     public DateTime? DueDate { get; set; }
     public int OrderNumber { get; set; }
     /// <summary>Связанный документ (для задач на согласование)</summary>

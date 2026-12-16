@@ -31,6 +31,7 @@ public class CreateTaskCommandHandler : IRequestHandler<CreateTaskCommand, TaskD
             Status = AppTaskStatus.Backlog,
             AssigneeId = request.AssigneeId,
             CreatedBy = request.CreatedBy,
+            OrganizationId = request.OrganizationId,
             DueDate = request.DueDate,
             OrderNumber = 0,
             CreatedAt = DateTime.UtcNow

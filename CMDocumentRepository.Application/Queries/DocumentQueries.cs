@@ -47,16 +47,19 @@ public record GetDocumentVersionsQuery : IRequest<List<DocumentVersionDto>>
 public record GetMyDocumentsQuery : IRequest<List<DocumentDto>>
 {
     public Guid UserId { get; init; }
+    public Guid? OrganizationId { get; init; }
 }
 
 public record GetDocumentsForApprovalQuery : IRequest<List<DocumentDto>>
 {
     public Guid UserId { get; init; }
+    public Guid? OrganizationId { get; init; }
 }
 
 public record GetDeletedDocumentsQuery : IRequest<List<DocumentDto>>
 {
     public Guid? UserId { get; init; }
+    public Guid? OrganizationId { get; init; }
 }
 
 public record GetGanttDataQuery : IRequest<GanttDataDto>;

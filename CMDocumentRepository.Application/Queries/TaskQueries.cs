@@ -14,6 +14,7 @@ public record GetAllTasksQuery : IRequest<List<TaskDto>>
     public AppTaskStatus? Status { get; init; }
     public Guid? AssigneeId { get; init; }
     public TaskPriority? Priority { get; init; }
+    public Guid? OrganizationId { get; init; }
 }
 
 public record GetTasksByStatusQuery : IRequest<List<TaskDto>>

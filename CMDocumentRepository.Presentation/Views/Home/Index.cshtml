@@ -1,6 +1,35 @@
 @{
     ViewData["Title"] = "Главная";
+    var organizations = (List<CMDocumentRepository.Application.DTOs.OrganizationDto>)ViewBag.Organizations;
+    Guid? currentOrgId = ViewBag.CurrentOrganizationId as Guid?;
 }
+
+<!-- Выбор организации (scope работы) -->
+<div class="card mb-4 border-primary">
+    <div class="card-body">
+        <form asp-action="SelectOrganization" method="post" class="row g-3 align-items-center">
+            @Html.AntiForgeryToken()
+            <div class="col-md-5">
+                <label class="form-label mb-1"><i class="bi bi-building"></i> Текущая организация</label>
+                <select name="organizationId" class="form-select">
+                    <option value="">-- Не выбрана --</option>
+                    @foreach (var org in organizations)
+                    {
+                        <option value="@org.Id" selected="@(currentOrgId == org.Id)">@org.Name (@org.ShortName)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary mt-4">
+                    <i class="bi bi-check-circle"></i> Выбрать организацию
+                </button>
+            </div>
+            <div class="col-md-4 text-muted small mt-4">
+                <i class="bi bi-info-circle"></i> Работа с документами, задачами и изделиями ведётся в рамках выбранной организации
+            </div>
+        </form>
+    </div>
+</div>
 
 <div class="row mb-4">
     <div class="col-12">

@@ -24,6 +24,7 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.HasIndex(d => d.CategoryId);
         builder.HasIndex(d => d.DocumentTypeId);
         builder.HasIndex(d => d.CreatedBy);
+        builder.HasIndex(d => d.OrganizationId);
         builder.HasIndex(d => d.ValidFrom);
         builder.HasIndex(d => d.ValidUntil);
 
@@ -41,6 +42,11 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
             .WithMany()
             .HasForeignKey(d => d.CreatedBy)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(d => d.Organization)
+            .WithMany(o => o.Documents)
+            .HasForeignKey(d => d.OrganizationId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.Property(d => d.Metadata)
             .HasColumnType("jsonb")

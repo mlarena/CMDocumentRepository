@@ -14,6 +14,7 @@ public record GetPagedDocumentsQuery : IRequest<PagedResult<DocumentDto>>
     public Guid? CategoryId { get; init; }
     public Guid? DocumentTypeId { get; init; }
     public Guid? CreatedBy { get; init; }
+    public Guid? OrganizationId { get; init; }
 }
 
 public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQuery, PagedResult<DocumentDto>>
@@ -53,6 +54,13 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
                 request.DocumentTypeId,
                 limit: 1000);
 
+            // Фильтр по организации (scope)
+            if (request.OrganizationId.HasValue)
+                ftsResults = ftsResults.Where(d => d.OrganizationId == request.OrganizationId.Value);
+
+            // Не показываем удалённые документы
+            ftsResults = ftsResults.Where(d => !d.IsDeleted);
+
             totalCount = ftsResults.Count();
             items = ftsResults
                 .Skip((request.PageNumber - 1) * request.PageSize)
@@ -68,7 +76,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
                 request.Status,
                 request.CategoryId,
                 request.DocumentTypeId,
-                request.CreatedBy);
+                request.CreatedBy,
+                request.OrganizationId);
 
             items = result.Items;
             totalCount = result.TotalCount;

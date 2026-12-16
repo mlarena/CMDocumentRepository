@@ -9,6 +9,7 @@ public class Document : BaseEntity
     public string DocumentNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public Guid? OrganizationId { get; set; }
     public Guid CategoryId { get; set; }
     public Guid DocumentTypeId { get; set; }
     public decimal Version { get; set; } = 1.0m;
@@ -32,6 +33,7 @@ public class Document : BaseEntity
     public Category Category { get; set; } = null!;
     public DocumentType DocumentType { get; set; } = null!;
     public User Creator { get; set; } = null!;
+    public Organization? Organization { get; set; }
     public ICollection<DocumentVersion> Versions { get; set; } = new List<DocumentVersion>();
     public ICollection<Approval> Approvals { get; set; } = new List<Approval>();
     public ICollection<DocumentPermission> Permissions { get; set; } = new List<DocumentPermission>();

@@ -7,6 +7,7 @@ public record CreateTaskCommand : IRequest<TaskDto>
 {
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
+    public Guid? OrganizationId { get; init; }
     public CMDocumentRepository.Domain.Enums.TaskPriority Priority { get; init; } = CMDocumentRepository.Domain.Enums.TaskPriority.Medium;
     public Guid? AssigneeId { get; init; }
     public DateTime? DueDate { get; init; }

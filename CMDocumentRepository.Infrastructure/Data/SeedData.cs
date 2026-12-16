@@ -76,4 +76,53 @@ public static class SeedData
         await context.SaveChangesAsync();
         logger?.LogInformation("Seed data saved");
     }
+
+    /// <summary>
+    /// Справочник организаций. Выполняется при каждом старте (идемпотентно).
+    /// При первом создании существующие документы и задачи привязываются к первой организации.
+    /// </summary>
+    public static async Task SeedOrganizationsAsync(AppDbContext context, ILogger? logger = null)
+    {
+        if (await context.Organizations.AnyAsync())
+            return;
+
+        var km = new Organization
+        {
+            Id = Guid.NewGuid(),
+            Name = "Комплексы мониторинга",
+            ShortName = "КМ",
+            Description = "Организация «Комплексы мониторинга» (КМ)",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var bsp = new Organization
+        {
+            Id = Guid.NewGuid(),
+            Name = "БурСтройПроект",
+            ShortName = "БСП",
+            Description = "Организация «БурСтройПроект» (БСП)",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        context.Organizations.AddRange(km, bsp);
+        await context.SaveChangesAsync();
+        logger?.LogInformation("Created organizations: КМ, БСП");
+
+        // Привязываем существующие документы и задачи к первой организации (scope)
+        var docs = await context.Documents.Where(d => d.OrganizationId == null).ToListAsync();
+        foreach (var doc in docs)
+            doc.OrganizationId = km.Id;
+
+        var tasks = await context.Tasks.Where(t => t.OrganizationId == null).ToListAsync();
+        foreach (var task in tasks)
+            task.OrganizationId = km.Id;
+
+        if (docs.Count > 0 || tasks.Count > 0)
+        {
+            await context.SaveChangesAsync();
+            logger?.LogInformation("Assigned {Docs} documents and {Tasks} tasks to organization КМ", docs.Count, tasks.Count);
+        }
+    }
 }
