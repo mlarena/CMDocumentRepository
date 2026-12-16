@@ -7,6 +7,13 @@
 <h4>Результаты поиска</h4>
 <hr />
 
+<!-- Контролы поиска остаются видимыми на странице результатов -->
+<div class="row">
+    <div class="col-md-10">
+        <partial name="_SearchForm" />
+    </div>
+</div>
+
 @if (ViewBag.Keyword != null)
 {
     <p class="text-muted">По запросу: "<strong>@ViewBag.Keyword</strong>" найдено @Model.Count документов</p>

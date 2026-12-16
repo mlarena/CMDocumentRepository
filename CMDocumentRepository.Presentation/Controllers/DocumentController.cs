@@ -330,6 +330,32 @@ public class DocumentController : Controller
         return View(data);
     }
 
+    public class UpdateDatesRequest
+    {
+        public Guid Id { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> UpdateDates([FromBody] UpdateDatesRequest request)
+    {
+        try
+        {
+            await _mediator.Send(new UpdateDocumentDatesCommand
+            {
+                Id = request.Id,
+                ValidFrom = request.StartDate,
+                ValidUntil = request.EndDate
+            });
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = ex.Message });
+        }
+    }
+
     public async Task<IActionResult> Export(DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword)
     {
         var result = await _mediator.Send(new GetPagedDocumentsQuery

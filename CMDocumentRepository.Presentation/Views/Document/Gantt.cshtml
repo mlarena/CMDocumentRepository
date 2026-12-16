@@ -451,7 +451,9 @@
                 end = item.End.ToString("yyyy-MM-dd"),
                 progress = item.Progress,
                 color = item.Color,
-                group = item.Group
+                group = item.Group,
+                type = item.Type,
+                url = item.Url
             })));
 
             // ========================================
@@ -646,36 +648,46 @@
                             view_mode: currentViewMode,
                             date_format: 'YYYY-MM-DD',
                             language: 'ru',
-                            custom_popup: function(task) {
-                                var status = getStatusLabel(task.progress, task.end);
-                                var badge = getStatusBadge(task.progress, task.end);
+                            custom_popup_html: function(task) {
+                                // Внутренний объект задачи не сохраняет кастомные поля — берём из исходных данных
+                                var tid = String(task.id != null ? task.id : (task._id != null ? task._id : ''));
+                                var src = tasksData.find(t => t.id === tid) || {};
+                                var name = src.name || task.name || '';
+                                var group = src.group || 'Без группы';
+                                var startStr = src.start || '';
+                                var endStr = src.end || '';
+                                var progress = typeof task.progress === 'number' ? task.progress : 0;
+                                var color = src.color || getStatusColor(progress, endStr);
+                                var status = getStatusLabel(progress, endStr);
+                                var badge = getStatusBadge(progress, endStr);
                                 var today = new Date().toISOString().split('T')[0];
-                                var isExpired = task.end < today && task.progress < 100;
-                                var isExpiring = task.end >= today && task.end <= new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0];
-                                
+                                var isExpired = endStr < today && progress < 100;
+                                var isExpiring = endStr >= today && endStr <= new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0];
+                                var itemUrl = src.url || ('/Document/Details/' + tid);
+
                                 return `
                                     <div class="gantt-popup">
                                         <div class="doc-title">
                                             <i class="bi bi-file-earmark-text me-2"></i>
-                                            ${task.name}
+                                            ${name}
                                         </div>
                                         <div class="doc-meta">
-                                            <strong>Группа:</strong> ${task.group || 'Без группы'}
+                                            <strong>Группа:</strong> ${group}
                                         </div>
                                         <div class="doc-meta">
-                                            <strong>Начало:</strong> ${task.start}
+                                            <strong>Начало:</strong> ${startStr}
                                         </div>
                                         <div class="doc-meta">
-                                            <strong>Окончание:</strong> ${task.end}
+                                            <strong>Окончание:</strong> ${endStr}
                                             ${isExpired ? ' <span class="badge bg-danger">ПРОСРОЧЕН</span>' : ''}
                                             ${isExpiring && !isExpired ? ' <span class="badge bg-warning text-dark">СКОРО ИСТЕКАЕТ</span>' : ''}
                                         </div>
                                         <div class="doc-meta">
-                                            <strong>Прогресс:</strong> ${task.progress}%
+                                            <strong>Прогресс:</strong> ${progress}%
                                         </div>
                                         <div class="doc-progress">
                                             <div class="progress">
-                                                <div class="progress-bar" style="width: ${task.progress}%; background-color: ${task.color}">
+                                                <div class="progress-bar" style="width: ${progress}%; background-color: ${color}">
                                                 </div>
                                             </div>
                                         </div>
@@ -683,16 +695,18 @@
                                             <span class="badge ${badge}">${status}</span>
                                         </div>
                                         <div class="doc-actions">
-                                            <a href="/Document/Details/${task.id}" class="btn btn-sm btn-outline-primary w-100">
-                                                <i class="bi bi-eye"></i> Просмотреть документ
+                                            <a href="${itemUrl}" class="btn btn-sm btn-outline-primary w-100">
+                                                <i class="bi bi-eye"></i> Просмотреть
                                             </a>
                                         </div>
                                     </div>
                                 `;
                             },
                             on_click: function(task) {
-                                // Переход на страницу документа
-                                window.location.href = '/Document/Details/' + task.id;
+                                // Переход на страницу документа или задачи
+                                var tid = String(task.id != null ? task.id : (task._id != null ? task._id : ''));
+                                var src = tasksData.find(t => t.id === tid) || {};
+                                window.location.href = src.url || ('/Document/Details/' + tid);
                             },
                             on_date_change: function(task, start, end) {
                                 updateDocumentDates(task.id, start, end);
@@ -752,29 +766,8 @@
             }
 
             function updateDocumentProgress(documentId, progress) {
-                fetch('/Document/UpdateProgress', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: JSON.stringify({ 
-                        id: documentId, 
-                        progress: progress 
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        showNotification('Прогресс документа обновлен', 'success');
-                        updateStats();
-                    } else {
-                        showNotification(data.message || 'Ошибка обновления прогресса', 'danger');
-                    }
-                })
-                .catch(() => {
-                    showNotification('Ошибка соединения с сервером', 'danger');
-                });
+                // Прогресс определяется статусом документа — отдельного поля нет
+                showNotification('Прогресс определяется статусом документа. Измените статус на странице документа.', 'info');
             }
 
             // ========================================

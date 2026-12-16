@@ -50,6 +50,10 @@
             <div class="mb-3">
                 <label asp-for="Role" class="form-label">Роль *</label>
                 <select asp-for="Role" class="form-select">
+                    @if (User.IsInRole("SuperAdmin"))
+                    {
+                        <option value="@UserRole.SuperAdmin">Суперадминистратор</option>
+                    }
                     <option value="@UserRole.User">Пользователь</option>
                     <option value="@UserRole.Manager">Менеджер</option>
                     <option value="@UserRole.Admin">Администратор</option>

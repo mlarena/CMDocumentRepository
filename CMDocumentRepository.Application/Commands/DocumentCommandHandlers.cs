@@ -395,3 +395,25 @@ public class SetDocumentStatusCommandHandler : IRequestHandler<SetDocumentStatus
         return true;
     }
 }
+
+public class UpdateDocumentDatesCommandHandler : IRequestHandler<UpdateDocumentDatesCommand, bool>
+{
+    private readonly IDocumentRepository _documentRepository;
+
+    public UpdateDocumentDatesCommandHandler(IDocumentRepository documentRepository)
+    {
+        _documentRepository = documentRepository;
+    }
+
+    public async Task<bool> Handle(UpdateDocumentDatesCommand request, CancellationToken cancellationToken)
+    {
+        var document = await _documentRepository.GetByIdAsync(request.Id);
+        if (document == null) return false;
+
+        document.ValidFrom = request.ValidFrom;
+        document.ValidUntil = request.ValidUntil;
+
+        await _documentRepository.UpdateAsync(document);
+        return true;
+    }
+}

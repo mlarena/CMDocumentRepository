@@ -55,3 +55,10 @@ public record SetDocumentStatusCommand : IRequest<bool>
     public CMDocumentRepository.Domain.Enums.DocumentStatus Status { get; init; }
     public Guid? ApprovedBy { get; init; }
 }
+
+public record UpdateDocumentDatesCommand : IRequest<bool>
+{
+    public Guid Id { get; init; }
+    public DateTime? ValidFrom { get; init; }
+    public DateTime? ValidUntil { get; init; }
+}

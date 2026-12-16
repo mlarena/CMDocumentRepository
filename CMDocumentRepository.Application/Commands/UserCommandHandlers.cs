@@ -68,6 +68,10 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserD
         var user = await _userRepository.GetByIdAsync(request.Id)
             ?? throw new KeyNotFoundException("Пользователь не найден");
 
+        // Суперпользователя нельзя лишить роли SuperAdmin
+        if (user.Role == UserRole.SuperAdmin && request.Role != UserRole.SuperAdmin)
+            throw new InvalidOperationException("Невозможно изменить роль суперпользователя");
+
         user.Email = request.Email;
         user.FirstName = request.FirstName;
         user.LastName = request.LastName;

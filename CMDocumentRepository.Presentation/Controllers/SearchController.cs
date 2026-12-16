@@ -21,7 +21,7 @@ public class SearchController : Controller
         return View();
     }
 
-    [HttpPost]
+    [HttpGet]
     public async Task<IActionResult> Results(string? keyword, DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, DateTime? dateFrom, DateTime? dateTo)
     {
         var documents = await _mediator.Send(new SearchDocumentsQuery

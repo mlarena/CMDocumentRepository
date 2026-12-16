@@ -210,17 +210,20 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
 public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery, List<DocumentDto>>
 {
     private readonly ISearchService _searchService;
+    private readonly IDocumentRepository _documentRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
 
     public SearchDocumentsQueryHandler(
         ISearchService searchService,
+        IDocumentRepository documentRepository,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
         IUserRepository userRepository)
     {
         _searchService = searchService;
+        _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
@@ -228,16 +231,29 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
 
     public async Task<List<DocumentDto>> Handle(SearchDocumentsQuery request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Keyword))
-            return new List<DocumentDto>();
-
-        var docs = await _searchService.FullTextSearchAsync(
-            request.Keyword,
-            request.Status,
-            request.CategoryId,
-            request.DocumentTypeId,
-            request.DateFrom,
-            request.DateTo);
+        List<Domain.Entities.Document> docs;
+        if (!string.IsNullOrWhiteSpace(request.Keyword))
+        {
+            docs = (await _searchService.FullTextSearchAsync(
+                request.Keyword,
+                request.Status,
+                request.CategoryId,
+                request.DocumentTypeId,
+                request.DateFrom,
+                request.DateTo)).ToList();
+        }
+        else
+        {
+            // Поиск без ключевого слова — только по фильтрам
+            docs = (await _documentRepository.GetAllAsync())
+                .Where(d => !d.IsDeleted)
+                .Where(d => !request.Status.HasValue || d.Status == request.Status.Value)
+                .Where(d => !request.CategoryId.HasValue || d.CategoryId == request.CategoryId.Value)
+                .Where(d => !request.DocumentTypeId.HasValue || d.DocumentTypeId == request.DocumentTypeId.Value)
+                .Where(d => !request.DateFrom.HasValue || d.CreatedAt >= request.DateFrom.Value)
+                .Where(d => !request.DateTo.HasValue || d.CreatedAt <= request.DateTo.Value)
+                .ToList();
+        }
 
         // Загружаем всех пользователей, категории и типы одним запросом
         var docIds = docs.Select(d => d.Id).ToList();

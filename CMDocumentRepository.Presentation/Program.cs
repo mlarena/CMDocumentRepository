@@ -72,28 +72,20 @@ try
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-        Log.Information("Connecting to database...");
-        var canConnect = await context.Database.CanConnectAsync();
-        if (!canConnect)
+        Log.Information("Applying database migrations...");
+        // MigrateAsync создаёт базу данных автоматически, если её ещё нет
+        await context.Database.MigrateAsync();
+        Log.Information("Migrations applied. Seeding data...");
+        if (!context.Users.Any())
         {
-            Log.Error("Cannot connect to database!");
+            await SeedData.InitializeAsync(context, logger);
+            Log.Information("Seed data saved");
         }
         else
         {
-            Log.Information("Database connected. Applying migrations...");
-            await context.Database.MigrateAsync();
-            Log.Information("Migrations applied. Seeding data...");
-            if (!context.Users.Any())
-            {
-                await SeedData.InitializeAsync(context, logger);
-                Log.Information("Seed data saved");
-            }
-            else
-            {
-                Log.Information("Database already seeded");
-            }
-            Log.Information("Database ready.");
+            Log.Information("Database already seeded");
         }
+        Log.Information("Database ready.");
     }
 }
 catch (Exception ex)
