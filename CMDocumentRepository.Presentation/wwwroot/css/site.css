@@ -1,4 +1,31 @@
+/* ============================================
+   CMDocumentRepository — site.css
+   1. Переменные
+   2. Базовые элементы
+   3. Боковое меню (sidebar)
+   4. Контент
+   5. Формы и контролы
+   6. Карточки, таблицы, бейджи
+   7. Автокомплит
+   8. Режим компактности (sm / extra-sm)
+   9. Диаграмма Ганта (см. ниже)
+   ============================================ */
+
+/* ---------- 1. Переменные ---------- */
+:root {
+  /* Боковое меню — голубоватые оттенки */
+  --sidebar-blue-1: #4a90d9;
+  --sidebar-blue-2: #2f6cb3;
+  --sidebar-blue-3: #24528c;
+  --sidebar-overlay: rgba(10, 40, 80, 0.18);
+  --sidebar-hover: rgba(255, 255, 255, 0.16);
+  --sidebar-active: rgba(255, 255, 255, 0.24);
+}
+
+/* ---------- 2. Базовые элементы ---------- */
 html {
+  position: relative;
+  min-height: 100%;
   font-size: 14px;
 }
 
@@ -8,16 +35,12 @@ html {
   }
 }
 
-html {
-  position: relative;
-  min-height: 100%;
-}
-
 body {
   margin: 0;
   padding: 0;
 }
 
+/* ---------- 3. Боковое меню (sidebar) ---------- */
 .sidebar {
   width: 260px;
   min-height: 100vh;
@@ -29,6 +52,38 @@ body {
   left: 0;
   z-index: 1000;
   overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Голубоватые оттенки */
+.sidebar-blue {
+  background: linear-gradient(180deg, var(--sidebar-blue-1) 0%, var(--sidebar-blue-2) 60%, var(--sidebar-blue-3) 100%);
+  color: #fff;
+}
+
+.sidebar-blue .sidebar-header,
+.sidebar-blue .sidebar-footer {
+  background-color: var(--sidebar-overlay);
+}
+
+.sidebar-blue .nav-link {
+  color: #fff;
+}
+
+.sidebar-blue .nav-link:hover {
+  background-color: var(--sidebar-hover);
+}
+
+.sidebar-blue .nav-link.active {
+  background-color: var(--sidebar-active);
+}
+
+.sidebar-blue .nav-link.text-white-50 {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.sidebar-blue .nav-link.text-white-50:hover {
+  color: #fff !important;
 }
 
 .sidebar.collapsed {
@@ -42,6 +97,13 @@ body {
   display: none;
 }
 
+.sidebar .nav-link {
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  margin: 0.125rem 0.5rem;
+}
+
+/* ---------- 4. Контент ---------- */
 .content {
   margin-left: 260px;
   transition: margin-left 0.3s ease;
@@ -52,28 +114,21 @@ body {
   margin-left: 0;
 }
 
-.sidebar .nav-link {
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  margin: 0.125rem 0.5rem;
+/* ---------- 5. Формы и контролы ---------- */
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
-.sidebar .nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
 }
 
-.sidebar .nav-link.active {
-  background-color: rgba(255, 255, 255, 0.15);
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+  text-align: start;
 }
 
-.sidebar-header {
-  background-color: rgba(0, 0, 0, 0.2);
-}
-
-.sidebar-footer {
-  background-color: rgba(0, 0, 0, 0.2);
-}
-
+/* ---------- 6. Карточки, таблицы, бейджи ---------- */
 .table th {
   white-space: nowrap;
 }
@@ -90,21 +145,92 @@ body {
   transform: translateY(-2px);
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+/* ---------- 7. Автокомплит ---------- */
+.autocomplete-list {
+  max-height: 320px;
+  overflow-y: auto;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* ---------- 8. Режим компактности (sm / extra-sm) ---------- */
+html[data-ui-size="compact"] {
+  font-size: 13px;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+html[data-ui-size="compact"] .form-control,
+html[data-ui-size="compact"] .form-select,
+html[data-ui-size="compact"] .input-group-text {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.82rem;
+  height: calc(1.5em + 0.5rem + 2px);
+}
+
+html[data-ui-size="compact"] textarea.form-control {
+  height: auto;
+}
+
+html[data-ui-size="compact"] .form-select {
+  padding-right: 2rem;
+}
+
+html[data-ui-size="compact"] .btn {
+  --bs-btn-padding-y: 0.175rem;
+  --bs-btn-padding-x: 0.55rem;
+  --bs-btn-font-size: 0.82rem;
+}
+
+html[data-ui-size="compact"] .btn-sm {
+  --bs-btn-padding-y: 0.1rem;
+  --bs-btn-padding-x: 0.4rem;
+  --bs-btn-font-size: 0.75rem;
+}
+
+html[data-ui-size="compact"] .form-label {
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+}
+
+html[data-ui-size="compact"] .form-check {
+  min-height: 1.25rem;
+  padding-left: 1.4em;
+  margin-bottom: 0.15rem;
+}
+
+html[data-ui-size="compact"] .form-check-input {
+  margin-left: -1.4em;
+}
+
+html[data-ui-size="compact"] .table > :not(caption) > * > * {
+  padding: 0.25rem 0.45rem;
+}
+
+html[data-ui-size="compact"] .card-body {
+  padding: 0.75rem;
+}
+
+html[data-ui-size="compact"] .card-header {
+  padding: 0.5rem 0.75rem;
+}
+
+html[data-ui-size="compact"] .card-header h5 {
+  font-size: 0.95rem;
+}
+
+html[data-ui-size="compact"] .badge {
+  font-size: 0.68rem;
+}
+
+html[data-ui-size="compact"] .nav-link {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.92rem;
+}
+
+html[data-ui-size="compact"] .modal-body {
+  padding: 0.75rem;
 }
 
 /* ============================================
-   Gantt Chart Styles
+   9. Диаграмма Ганта
    ============================================ */
 
 .gantt-container {

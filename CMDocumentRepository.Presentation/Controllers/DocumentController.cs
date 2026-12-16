@@ -322,7 +322,9 @@ public class DocumentController : Controller
             Tags = tags
         });
 
-        return RedirectToAction(nameof(Details), new { id });
+        TempData["Success"] = "Метаданные сохранены";
+        // Остаёмся на странице редактирования
+        return RedirectToAction(nameof(Edit), new { id });
     }
 
     [HttpGet]

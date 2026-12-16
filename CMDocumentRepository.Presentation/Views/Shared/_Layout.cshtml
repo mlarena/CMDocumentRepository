@@ -14,7 +14,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <div class="d-flex">
-            <nav id="sidebar" class="sidebar bg-dark text-white">
+            <nav id="sidebar" class="sidebar sidebar-blue text-white">
                 <div class="sidebar-header p-3">
                     <h5 class="mb-0">CMDocumentRepository</h5>
                     <small class="text-muted">Система управления документами</small>
@@ -122,6 +122,9 @@
                         <span class="navbar-text">@ViewData["Title"]</span>
                     </div>
                     <div class="d-flex align-items-center">
+                        <button class="btn btn-sm btn-outline-secondary me-2" onclick="toggleSize()" title="Размер контролов: обычный / малый">
+                            <i id="sizeIcon" class="bi bi-arrows-angle-contract"></i>
+                        </button>
                         <button class="btn btn-sm btn-outline-secondary me-2" onclick="toggleTheme()" title="Переключить тему">
                             <i class="bi bi-moon-stars"></i>
                         </button>

@@ -331,9 +331,30 @@
                 @if (ViewBag.CanManagePermissions == true)
                 {
                     <hr />
-                    <form asp-action="SetPermission" asp-route-id="@Model.Id" method="post" id="permForm">
-                        <label class="form-label fw-semibold">Выдать права пользователю:</label>
-                        <select name="userId" class="form-select form-select-sm mb-2" required>
+                    <button type="button" class="btn btn-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#permModal" id="permAddBtn">
+                        <i class="bi bi-person-plus"></i> Выдать права
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно выдачи прав пользователю -->
+<div class="modal fade" id="permModal" tabindex="-1" aria-labelledby="permModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="permModalLabel">
+                    <i class="bi bi-person-plus me-2"></i><span id="permModalTitle">Выдать права пользователю</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="SetPermission" asp-route-id="@Model.Id" method="post" id="permForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Пользователь:</label>
+                        <select name="userId" class="form-select" required>
                             <option value="">— выберите пользователя —</option>
                             @if (ViewBag.Users != null)
                             {
@@ -343,30 +364,34 @@
                                 }
                             }
                         </select>
-                        <div class="mb-2">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="canRead" value="true" id="permRead" checked>
-                                <label class="form-check-label" for="permRead">Просмотр</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="canEdit" value="true" id="permEdit">
-                                <label class="form-check-label" for="permEdit">Редактирование</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="canApprove" value="true" id="permApprove">
-                                <label class="form-check-label" for="permApprove">Согласование</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="canDelete" value="true" id="permDelete">
-                                <label class="form-check-label" for="permDelete">Удаление</label>
-                            </div>
+                    </div>
+                    <label class="form-label">Права:</label>
+                    <div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="canRead" value="true" id="permRead" checked>
+                            <label class="form-check-label" for="permRead">Просмотр</label>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm w-100">
-                            <i class="bi bi-person-plus"></i> Выдать права
-                        </button>
-                    </form>
-                }
-            </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="canEdit" value="true" id="permEdit">
+                            <label class="form-check-label" for="permEdit">Редактирование</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="canApprove" value="true" id="permApprove">
+                            <label class="form-check-label" for="permApprove">Согласование</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="canDelete" value="true" id="permDelete">
+                            <label class="form-check-label" for="permDelete">Удаление</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-person-plus me-1"></i><span id="permSubmitText">Выдать права</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -475,7 +500,7 @@
 
 @section Scripts {
     <script>
-        // Кнопка «Изменить» в таблице прав: заполняет форму выдачи прав текущими значениями
+        // Кнопка «Изменить» в таблице прав: открывает модальное окно с текущими значениями прав
         document.addEventListener('click', function (e) {
             const btn = e.target.closest('.perm-edit');
             if (!btn) return;
@@ -486,7 +511,25 @@
             form.querySelector('#permEdit').checked = btn.getAttribute('data-can-edit') === 'true';
             form.querySelector('#permApprove').checked = btn.getAttribute('data-can-approve') === 'true';
             form.querySelector('#permDelete').checked = btn.getAttribute('data-can-delete') === 'true';
-            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Заголовок модального окна в режиме редактирования
+            const title = document.getElementById('permModalTitle');
+            const submitText = document.getElementById('permSubmitText');
+            if (title) title.textContent = 'Изменить права пользователя';
+            if (submitText) submitText.textContent = 'Сохранить';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('permModal')).show();
+        });
+
+        // Кнопка «Выдать права»: сбрасывает форму в исходное состояние
+        document.getElementById('permAddBtn')?.addEventListener('click', function () {
+            const form = document.getElementById('permForm');
+            if (form) {
+                form.reset();
+                form.querySelector('#permRead').checked = true;
+            }
+            const title = document.getElementById('permModalTitle');
+            const submitText = document.getElementById('permSubmitText');
+            if (title) title.textContent = 'Выдать права пользователю';
+            if (submitText) submitText.textContent = 'Выдать права';
         });
     </script>
 }
