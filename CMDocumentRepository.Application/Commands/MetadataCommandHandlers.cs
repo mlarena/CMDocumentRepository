@@ -23,21 +23,36 @@ public class GetDocumentMetadataQueryHandler : IRequestHandler<GetDocumentMetada
         var document = await _documentRepository.GetByIdAsync(request.DocumentId)
             ?? throw new KeyNotFoundException("Документ не найден");
 
-        var metadata = new Dictionary<string, string?>();
+        var tags = new List<string>();
         if (document.Metadata != null)
         {
-            foreach (var prop in document.Metadata.RootElement.EnumerateObject())
+            var root = document.Metadata.RootElement;
+            if (root.ValueKind == JsonValueKind.Array)
             {
-                metadata[prop.Name] = prop.Value.ValueKind == JsonValueKind.String
-                    ? prop.Value.GetString()
-                    : prop.Value.GetRawText();
+                // Новый формат: массив тегов (только значения)
+                foreach (var item in root.EnumerateArray())
+                {
+                    var value = item.ValueKind == JsonValueKind.String ? item.GetString() : item.GetRawText();
+                    if (!string.IsNullOrWhiteSpace(value)) tags.Add(value!);
+                }
+            }
+            else if (root.ValueKind == JsonValueKind.Object)
+            {
+                // Старый формат: пары ключ-значение — берём значения
+                foreach (var prop in root.EnumerateObject())
+                {
+                    var value = prop.Value.ValueKind == JsonValueKind.String
+                        ? prop.Value.GetString()
+                        : prop.Value.GetRawText();
+                    if (!string.IsNullOrWhiteSpace(value)) tags.Add(value!);
+                }
             }
         }
 
         return new DocumentMetadataDto
         {
             Id = document.Id,
-            Metadata = metadata
+            Tags = tags
         };
     }
 }
@@ -56,12 +71,15 @@ public class UpdateDocumentMetadataCommandHandler : IRequestHandler<UpdateDocume
         var document = await _documentRepository.GetByIdAsync(request.DocumentId)
             ?? throw new KeyNotFoundException("Документ не найден");
 
-        var metadata = request.Metadata
-            .Where(kv => !string.IsNullOrWhiteSpace(kv.Key))
-            .ToDictionary(kv => kv.Key.Trim(), kv => kv.Value);
+        // Метаданные хранятся как теги: только значения, без ключей
+        var tags = request.Tags
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Select(t => t.Trim())
+            .Distinct()
+            .ToList();
 
-        document.Metadata = metadata.Count > 0
-            ? JsonDocument.Parse(JsonSerializer.Serialize(metadata))
+        document.Metadata = tags.Count > 0
+            ? JsonDocument.Parse(JsonSerializer.Serialize(tags))
             : null;
 
         await _documentRepository.UpdateAsync(document);

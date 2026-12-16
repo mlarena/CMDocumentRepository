@@ -11,5 +11,6 @@ public record GetDocumentMetadataQuery : IRequest<DocumentMetadataDto>
 public record UpdateDocumentMetadataCommand : IRequest<bool>
 {
     public Guid DocumentId { get; init; }
-    public Dictionary<string, string?> Metadata { get; init; } = new();
+    /// <summary>Теги документа (только значения, без ключей).</summary>
+    public List<string> Tags { get; init; } = new();
 }

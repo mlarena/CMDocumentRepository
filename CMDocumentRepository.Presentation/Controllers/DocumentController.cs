@@ -1,4 +1,4 @@
-using CMDocumentRepository.Application.Commands;
+﻿using CMDocumentRepository.Application.Commands;
 using CMDocumentRepository.Application.DTOs;
 using CMDocumentRepository.Application.Queries;
 using CMDocumentRepository.Domain.Enums;
@@ -83,7 +83,7 @@ public class DocumentController : Controller
         ViewBag.Versions = versions;
 
         var metadata = await _mediator.Send(new GetDocumentMetadataQuery { DocumentId = id });
-        ViewBag.Metadata = metadata.Metadata;
+        ViewBag.Tags = metadata.Tags;
 
         var approvers = await _mediator.Send(new GetAvailableApproversQuery());
         ViewBag.Approvers = approvers;
@@ -212,7 +212,7 @@ public class DocumentController : Controller
         ViewBag.Categories = await _mediator.Send(new GetAllCategoriesQuery());
 
         var metadata = await _mediator.Send(new GetDocumentMetadataQuery { DocumentId = id });
-        ViewBag.Metadata = metadata.Metadata;
+        ViewBag.Tags = metadata.Tags;
 
         var model = new UpdateDocumentDto
         {
@@ -308,19 +308,18 @@ public class DocumentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateMetadata(Guid id, string[] metaKeys, string[] metaValues)
+    public async Task<IActionResult> UpdateMetadata(Guid id, string[] metaValues)
     {
-        var metadata = new Dictionary<string, string?>();
-        for (var i = 0; i < (metaKeys?.Length ?? 0) && i < (metaValues?.Length ?? 0); i++)
-        {
-            if (!string.IsNullOrWhiteSpace(metaKeys[i]))
-                metadata[metaKeys[i].Trim()] = metaValues[i];
-        }
+        // Метаданные — это теги: только значения, без ключей
+        var tags = (metaValues ?? Array.Empty<string>())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v.Trim())
+            .ToList();
 
         await _mediator.Send(new UpdateDocumentMetadataCommand
         {
             DocumentId = id,
-            Metadata = metadata
+            Tags = tags
         });
 
         return RedirectToAction(nameof(Details), new { id });

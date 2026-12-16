@@ -22,8 +22,9 @@
 <div class="card mb-4">
     <div class="card-body">
         <form asp-action="Index" method="get" class="row g-3">
-            <div class="col-md-3">
-                <input type="text" name="keyword" value="@ViewBag.CurrentKeyword" class="form-control" placeholder="Поиск по названию, номеру..." />
+            <div class="col-md-3 autocomplete-wrap">
+                <input type="text" name="keyword" value="@ViewBag.CurrentKeyword" class="form-control" placeholder="Поиск по названию, номеру..."
+                       autocomplete="off" data-autocomplete-url="@Url.Action("Suggest", "Search")" />
             </div>
             <div class="col-md-2">
                 <select name="status" class="form-select">

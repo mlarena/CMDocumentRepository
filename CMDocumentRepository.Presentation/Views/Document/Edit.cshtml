@@ -105,43 +105,38 @@
             </div>
         </form>
 
-        <!-- Метаданные (отдельная форма: динамические пары ключ-значение) -->
+        <!-- Метаданные-теги (отдельная форма: динамические строки со значениями, без ключей) -->
         <div class="card mb-4 mt-4">
             <div class="card-header">
-                <h5 class="mb-0">Метаданные</h5>
+                <h5 class="mb-0">Метаданные (теги)</h5>
             </div>
             <form asp-action="UpdateMetadata" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
                 <div class="card-body">
                     <div id="metadataRows">
                         @{
-                            var metaDict = ViewBag.Metadata as Dictionary<string, string?> ?? new Dictionary<string, string?>();
-                            var metaIndex = 0;
+                            var metaTags = ViewBag.Tags as List<string> ?? new List<string>();
                         }
-                        @foreach (var kv in metaDict)
+                        @if (metaTags.Count > 0)
+                        {
+                            @foreach (var tag in metaTags)
+                            {
+                                <div class="row mb-2 metadata-row">
+                                    <div class="col-md-10">
+                                        <input type="text" name="metaValues" value="@tag" class="form-control" placeholder="Значение (тег)" />
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">
+                                            <i class="bi bi-x"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
                         {
                             <div class="row mb-2 metadata-row">
-                                <div class="col-md-5">
-                                    <input type="text" name="metaKeys" value="@kv.Key" class="form-control" placeholder="Ключ" />
-                                </div>
-                                <div class="col-md-5">
-                                    <input type="text" name="metaValues" value="@kv.Value" class="form-control" placeholder="Значение" />
-                                </div>
-                                <div class="col-md-2">
-                                    <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">
-                                        <i class="bi bi-x"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            metaIndex++;
-                        }
-                        @if (metaDict.Count == 0)
-                        {
-                            <div class="row mb-2 metadata-row">
-                                <div class="col-md-5">
-                                    <input type="text" name="metaKeys" class="form-control" placeholder="Ключ" />
-                                </div>
-                                <div class="col-md-5">
-                                    <input type="text" name="metaValues" class="form-control" placeholder="Значение" />
+                                <div class="col-md-10">
+                                    <input type="text" name="metaValues" class="form-control" placeholder="Значение (тег)" />
                                 </div>
                                 <div class="col-md-2">
                                     <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">
@@ -152,7 +147,7 @@
                         }
                     </div>
                     <button type="button" id="addMetadataRow" class="btn btn-sm btn-outline-primary mt-2">
-                        <i class="bi bi-plus"></i> Добавить поле
+                        <i class="bi bi-plus"></i> Добавить тег
                     </button>
                 </div>
                 <div class="card-footer">
@@ -173,11 +168,8 @@
             const row = document.createElement('div');
             row.className = 'row mb-2 metadata-row';
             row.innerHTML = `
-                <div class="col-md-5">
-                    <input type="text" name="metaKeys" class="form-control" placeholder="Ключ" />
-                </div>
-                <div class="col-md-5">
-                    <input type="text" name="metaValues" class="form-control" placeholder="Значение" />
+                <div class="col-md-10">
+                    <input type="text" name="metaValues" class="form-control" placeholder="Значение (тег)" />
                 </div>
                 <div class="col-md-2">
                     <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">

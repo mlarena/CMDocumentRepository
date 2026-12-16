@@ -117,65 +117,78 @@ function initDatePickers() {
 }
 
 // ========================================
-// Автокомплит по названию документа (поле keyword, >2 символов, последние 10)
+// Автокомплит по названию документа (>2 символов, последние 10)
+// Работает для всех input с data-autocomplete-url (Search, Document/Index, MyDocuments и т.д.)
 // ========================================
 function initSearchAutocomplete() {
-    var input = document.getElementById('searchKeyword');
-    if (!input) return;
-    var url = input.getAttribute('data-autocomplete-url');
-    var box = document.getElementById('searchSuggest');
-    if (!url || !box) return;
+    var inputs = document.querySelectorAll('input[data-autocomplete-url]');
+    if (!inputs.length) return;
 
-    var timer = null;
+    inputs.forEach(function (input) {
+        var url = input.getAttribute('data-autocomplete-url');
+        if (!url) return;
 
-    function hideBox() {
-        box.innerHTML = '';
-        box.classList.add('d-none');
-    }
+        // Контейнер подсказок создаётся динамически рядом с полем
+        var wrap = input.closest('.autocomplete-wrap') || input.parentElement;
+        wrap.classList.add('position-relative');
+        var box = document.createElement('div');
+        box.className = 'list-group position-absolute w-100 d-none autocomplete-list';
+        box.style.top = '100%';
+        box.style.zIndex = '1050';
+        wrap.appendChild(box);
 
-    function renderList(list) {
-        box.innerHTML = '';
-        list.forEach(function (d) {
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'list-group-item list-group-item-action small';
-            var strong = document.createElement('strong');
-            strong.textContent = d.title;
-            btn.appendChild(strong);
-            var span = document.createElement('span');
-            span.className = 'text-muted ms-2 small';
-            span.textContent = d.number || '';
-            btn.appendChild(span);
-            btn.addEventListener('click', function () {
-                input.value = d.title;
-                hideBox();
-            });
-            box.appendChild(btn);
-        });
-        box.classList.toggle('d-none', list.length === 0);
-    }
+        var timer = null;
 
-    input.addEventListener('input', function () {
-        clearTimeout(timer);
-        var term = input.value.trim();
-        if (term.length < 3) {
-            hideBox();
-            return;
+        function hideBox() {
+            box.innerHTML = '';
+            box.classList.add('d-none');
         }
-        timer = setTimeout(function () {
-            fetch(url + '?term=' + encodeURIComponent(term))
-                .then(function (r) { return r.json(); })
-                .then(function (data) { renderList(Array.isArray(data) ? data.slice(0, 10) : []); })
-                .catch(function () { hideBox(); });
-        }, 300);
-    });
 
-    // Скрытие по клику вне списка и по Escape
-    document.addEventListener('click', function (e) {
-        if (!box.contains(e.target) && e.target !== input) hideBox();
-    });
-    input.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') hideBox();
+        function renderList(list) {
+            box.innerHTML = '';
+            list.forEach(function (d) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'list-group-item list-group-item-action small';
+                var strong = document.createElement('strong');
+                strong.textContent = d.title;
+                btn.appendChild(strong);
+                var span = document.createElement('span');
+                span.className = 'text-muted ms-2 small';
+                span.textContent = d.number || '';
+                btn.appendChild(span);
+                btn.addEventListener('click', function () {
+                    input.value = d.title;
+                    hideBox();
+                    input.focus();
+                });
+                box.appendChild(btn);
+            });
+            box.classList.toggle('d-none', list.length === 0);
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            var term = input.value.trim();
+            if (term.length < 3) {
+                hideBox();
+                return;
+            }
+            timer = setTimeout(function () {
+                fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'term=' + encodeURIComponent(term))
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (data) { renderList(Array.isArray(data) ? data.slice(0, 10) : []); })
+                    .catch(function () { hideBox(); });
+            }, 300);
+        });
+
+        // Скрытие по клику вне списка и по Escape
+        document.addEventListener('click', function (e) {
+            if (!box.contains(e.target) && e.target !== input) hideBox();
+        });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') hideBox();
+        });
     });
 }
 

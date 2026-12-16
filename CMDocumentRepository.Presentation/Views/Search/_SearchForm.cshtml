@@ -10,12 +10,11 @@
     <div class="card mb-4">
         <div class="card-body">
             <div class="row g-2 align-items-end">
-                <div class="col-lg-4 col-md-6 position-relative">
+                <div class="col-lg-4 col-md-6 autocomplete-wrap">
                     <label class="form-label">Ключевое слово</label>
                     <input type="text" name="keyword" id="searchKeyword" value="@keyword" class="form-control"
                            placeholder="Введите название, описание или номер документа"
                            autocomplete="off" data-autocomplete-url="@Url.Action("Suggest", "Search")" />
-                    <div id="searchSuggest" class="list-group position-absolute w-100 d-none" style="top: 100%; z-index: 1050;"></div>
                 </div>
 
                 <div class="col-lg-2 col-md-3">

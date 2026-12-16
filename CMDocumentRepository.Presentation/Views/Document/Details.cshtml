@@ -114,7 +114,7 @@
                     {
                         <dt class="col-sm-3">Файл:</dt>
                         <dd class="col-sm-9">
-                            <i class="bi bi-file-earmark"></i> @Model.FileExtension.ToUpper() (@(Model.FileSize / 1024) КБ)
+                            <i class="bi bi-file-earmark"></i> @System.IO.Path.GetFileNameWithoutExtension(Model.FileName ?? "")@Model.FileExtension.ToUpper() (@(Model.FileSize / 1024) КБ)
                             <a asp-action="Download" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary ms-2">
                                 <i class="bi bi-download"></i> Скачать
                             </a>
@@ -131,21 +131,14 @@
                         </dd>
                     }
 
-                    @if (ViewBag.Metadata is Dictionary<string, string?> metaDict && metaDict.Count > 0)
+                    @if (ViewBag.Tags is List<string> metaTags && metaTags.Count > 0)
                     {
                         <dt class="col-sm-3">Метаданные:</dt>
                         <dd class="col-sm-9">
-                            <table class="table table-sm mb-0">
-                                <tbody>
-                                    @foreach (var kv in metaDict)
-                                    {
-                                        <tr>
-                                            <td class="text-muted">@kv.Key</td>
-                                            <td>@(kv.Value ?? "—")</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
+                            @foreach (var tag in metaTags)
+                            {
+                                <span class="badge bg-secondary me-1 mb-1">@tag</span>
+                            }
                         </dd>
                     }
                 </dl>

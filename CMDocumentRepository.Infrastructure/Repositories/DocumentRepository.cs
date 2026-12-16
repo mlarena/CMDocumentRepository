@@ -145,9 +145,10 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
 
     public async Task<List<Document>> GetSuggestionsByTitleAsync(string term, int limit)
     {
-        // Автокомплит: последние документы, название которых содержит введённый текст
+        // Автокомплит: последние документы, название которых содержит введённый текст (без учёта регистра)
+        var lowerTerm = term.ToLower();
         return await _dbSet
-            .Where(d => !d.IsDeleted && d.Title.Contains(term))
+            .Where(d => !d.IsDeleted && d.Title.ToLower().Contains(lowerTerm))
             .OrderByDescending(d => d.CreatedAt)
             .Take(limit)
             .AsNoTracking()
