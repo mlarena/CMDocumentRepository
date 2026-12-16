@@ -207,6 +207,46 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
     }
 }
 
+public class GetDocumentSuggestionsQueryHandler : IRequestHandler<GetDocumentSuggestionsQuery, List<DocumentDto>>
+{
+    private readonly IDocumentRepository _documentRepository;
+
+    public GetDocumentSuggestionsQueryHandler(IDocumentRepository documentRepository)
+    {
+        _documentRepository = documentRepository;
+    }
+
+    public async Task<List<DocumentDto>> Handle(GetDocumentSuggestionsQuery request, CancellationToken cancellationToken)
+    {
+        var term = request.Term.Trim();
+        if (term.Length < 3)
+            return new List<DocumentDto>();
+
+        // Лёгкая выборка без N+1: для автокомплита достаточно основных полей
+        var docs = await _documentRepository.GetSuggestionsByTitleAsync(term, request.Limit);
+
+        return docs.Select(d => new DocumentDto
+        {
+            Id = d.Id,
+            DocumentNumber = d.DocumentNumber,
+            Title = d.Title,
+            Description = d.Description,
+            CategoryId = d.CategoryId,
+            DocumentTypeId = d.DocumentTypeId,
+            Version = d.Version,
+            Status = d.Status,
+            CreatedBy = d.CreatedBy,
+            CreatedAt = d.CreatedAt,
+            UpdatedAt = d.UpdatedAt,
+            ValidFrom = d.ValidFrom,
+            ValidUntil = d.ValidUntil,
+            FileSize = d.FileSize,
+            FileExtension = d.FileExtension,
+            IsDeleted = d.IsDeleted
+        }).ToList();
+    }
+}
+
 public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery, List<DocumentDto>>
 {
     private readonly ISearchService _searchService;
@@ -893,11 +933,22 @@ public class GetDocumentPermissionsQueryHandler : IRequestHandler<GetDocumentPer
     {
         var permissions = await _permissionRepository.GetByDocumentIdAsync(request.DocumentId);
 
+        // Подгружаем пользователей одним запросом для отображения имён
+        var userIds = permissions.Select(p => p.UserId).Distinct().ToList();
+        var users = new Dictionary<Guid, string>();
+        foreach (var uid in userIds)
+        {
+            var user = await _userRepository.GetByIdAsync(uid);
+            if (user != null)
+                users[uid] = $"{user.LastName} {user.FirstName} ({user.UserName})";
+        }
+
         return permissions.Select(p => new DocumentPermissionDto
         {
             Id = p.Id,
             DocumentId = p.DocumentId,
             UserId = p.UserId,
+            UserName = users.TryGetValue(p.UserId, out var name) ? name : "—",
             CanRead = p.CanRead,
             CanEdit = p.CanEdit,
             CanApprove = p.CanApprove,
@@ -909,21 +960,34 @@ public class GetDocumentPermissionsQueryHandler : IRequestHandler<GetDocumentPer
 public class GetMyPermissionsQueryHandler : IRequestHandler<GetMyPermissionsQuery, List<DocumentPermissionDto>>
 {
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IUserRepository _userRepository;
 
-    public GetMyPermissionsQueryHandler(IDocumentPermissionRepository permissionRepository)
+    public GetMyPermissionsQueryHandler(IDocumentPermissionRepository permissionRepository, IUserRepository userRepository)
     {
         _permissionRepository = permissionRepository;
+        _userRepository = userRepository;
     }
 
     public async Task<List<DocumentPermissionDto>> Handle(GetMyPermissionsQuery request, CancellationToken cancellationToken)
     {
         var permissions = await _permissionRepository.GetByUserIdAsync(request.UserId);
 
+        var docOwners = new Dictionary<Guid, string>();
+        foreach (var p in permissions)
+        {
+            if (!docOwners.ContainsKey(p.UserId))
+            {
+                var user = await _userRepository.GetByIdAsync(p.UserId);
+                docOwners[p.UserId] = user != null ? $"{user.LastName} {user.FirstName} ({user.UserName})" : "—";
+            }
+        }
+
         return permissions.Select(p => new DocumentPermissionDto
         {
             Id = p.Id,
             DocumentId = p.DocumentId,
             UserId = p.UserId,
+            UserName = docOwners.TryGetValue(p.UserId, out var name) ? name : "—",
             CanRead = p.CanRead,
             CanEdit = p.CanEdit,
             CanApprove = p.CanApprove,

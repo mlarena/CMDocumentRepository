@@ -9,13 +9,16 @@
 <form asp-controller="Search" asp-action="Results" method="get">
     <div class="card mb-4">
         <div class="card-body">
-            <div class="mb-3">
-                <label class="form-label">Ключевое слово</label>
-                <input type="text" name="keyword" value="@keyword" class="form-control" placeholder="Введите название, описание или номер документа" />
-            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4 col-md-6 position-relative">
+                    <label class="form-label">Ключевое слово</label>
+                    <input type="text" name="keyword" id="searchKeyword" value="@keyword" class="form-control"
+                           placeholder="Введите название, описание или номер документа"
+                           autocomplete="off" data-autocomplete-url="@Url.Action("Suggest", "Search")" />
+                    <div id="searchSuggest" class="list-group position-absolute w-100 d-none" style="top: 100%; z-index: 1050;"></div>
+                </div>
 
-            <div class="row">
-                <div class="col-md-4 mb-3">
+                <div class="col-lg-2 col-md-3">
                     <label class="form-label">Статус</label>
                     <select name="status" class="form-select">
                         <option value="">Все статусы</option>
@@ -44,20 +47,22 @@
                     </select>
                 </div>
 
-                <div class="col-md-4 mb-3">
+                <div class="col-lg-2 col-md-3">
                     <label class="form-label">Дата от</label>
-                    <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+                    <input type="text" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd HH:mm"))" class="form-control date-datetime" placeholder="дд.мм.гггг" />
                 </div>
 
-                <div class="col-md-4 mb-3">
+                <div class="col-lg-2 col-md-3">
                     <label class="form-label">Дата до</label>
-                    <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+                    <input type="text" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd HH:mm"))" class="form-control date-datetime" placeholder="дд.мм.гггг" />
+                </div>
+
+                <div class="col-lg-2 col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Найти
+                    </button>
                 </div>
             </div>
-
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-search"></i> Найти
-            </button>
         </div>
     </div>
 </form>

@@ -16,10 +16,17 @@ public record GetDocumentByNumberQuery : IRequest<DocumentDto?>
 
 public record GetAllDocumentsQuery : IRequest<List<DocumentDto>>
 {
+    public string? Keyword { get; init; }
     public DocumentStatus? Status { get; init; }
     public Guid? CategoryId { get; init; }
     public Guid? DocumentTypeId { get; init; }
     public Guid? CreatedBy { get; init; }
+}
+
+public record GetDocumentSuggestionsQuery : IRequest<List<DocumentDto>>
+{
+    public string Term { get; init; } = string.Empty;
+    public int Limit { get; init; } = 10;
 }
 
 public record SearchDocumentsQuery : IRequest<List<DocumentDto>>

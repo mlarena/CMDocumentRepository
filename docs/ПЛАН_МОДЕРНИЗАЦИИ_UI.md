@@ -123,7 +123,10 @@
 - [ ] Ленивая подгрузка / AJAX-пагинация для больших списков
 
 ### Этап 4. Формы
-- [ ] Календарь дат (flatpickr, локализация ru) для ValidFrom/ValidUntil и фильтров
+- [x] Календарь дат (flatpickr, локализация ru) для ValidFrom/ValidUntil и фильтров
+      — реализовано: `lib/flatpickr/` (flatpickr.min.css/js, ru.js), конфиг в `site.js`
+      (`initDatePickers`: классы `date-datetime` / `date-date`, `altFormat: d.m.Y H:i`),
+      переведены поля в Document/Create, Document/Edit, Task/Create, Task/Edit, Search/_SearchForm
 - [ ] Drag-and-drop зона загрузки файла + прогресс-бар (Create/Edit документа)
 - [ ] Защита от двойной отправки формы (disable submit + спиннер)
 
@@ -132,6 +135,9 @@
 - [ ] Tooltip'ы и `aria-label` для кнопок-иконок
 - [ ] Блок «Последние документы» на Home (вместо пустых карточек)
 - [ ] Undo для удаления (кнопка «Восстановить» в toast-уведомлении)
+- [x] Форма поиска: все контролы в одну строку (`Search/_SearchForm.cshtml`)
+- [x] Автокомплит по названию: при вводе >2 символов — последние 10 совпадений
+      (JSON `GET /Search/Suggest?term=`, `GetDocumentSuggestionsQuery`, dropdown в `site.js`)
 
 ### Этап 6. Тёмная тема
 - [ ] Перевести Gantt-стили на CSS-переменные Bootstrap (`--bs-body-bg`, `--bs-border-color`)
@@ -172,10 +178,10 @@
 ### План работ
 
 - [x] Backend: команды, DTO, репозиторий, запросы (готово ранее)
-- [ ] `DocumentController`: действия `SetPermission`, `RemovePermission` (POST, antiforgery);
+- [x] `DocumentController`: действия `SetPermission`, `RemovePermission` (POST, antiforgery);
       в `Details` — загрузка прав и списка пользователей
-- [ ] `Details.cshtml`: карточка «Права доступа» (таблица + форма + модальное подтверждение отзыва)
-- [ ] Сборка и проверка
+- [x] `Details.cshtml`: карточка «Права доступа» (таблица + форма + модальное подтверждение отзыва)
+- [x] Сборка и проверка
 
 ---
 

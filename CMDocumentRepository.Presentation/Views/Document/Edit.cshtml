@@ -87,11 +87,11 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="ValidFrom" class="form-label">Дата начала</label>
-                            <input asp-for="ValidFrom" type="date" class="form-control" />
+                            <input asp-for="ValidFrom" type="text" asp-format="{0:yyyy-MM-dd HH:mm}" class="form-control date-datetime" />
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="ValidUntil" class="form-label">Дата окончания</label>
-                            <input asp-for="ValidUntil" type="date" class="form-control" />
+                            <input asp-for="ValidUntil" type="text" asp-format="{0:yyyy-MM-dd HH:mm}" class="form-control date-datetime" />
                         </div>
                     </div>
                 </div>

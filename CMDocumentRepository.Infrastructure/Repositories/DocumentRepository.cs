@@ -142,4 +142,15 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
 
         return (items, totalCount);
     }
+
+    public async Task<List<Document>> GetSuggestionsByTitleAsync(string term, int limit)
+    {
+        // Автокомплит: последние документы, название которых содержит введённый текст
+        return await _dbSet
+            .Where(d => !d.IsDeleted && d.Title.Contains(term))
+            .OrderByDescending(d => d.CreatedAt)
+            .Take(limit)
+            .AsNoTracking()
+            .ToListAsync();
+    }
 }

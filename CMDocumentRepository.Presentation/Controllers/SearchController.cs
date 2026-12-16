@@ -43,4 +43,21 @@ public class SearchController : Controller
 
         return View(documents);
     }
+
+    /// <summary>Автокомплит по названию документа: последние 10 совпадений</summary>
+    [HttpGet]
+    public async Task<IActionResult> Suggest(string term)
+    {
+        if (string.IsNullOrWhiteSpace(term) || term.Trim().Length < 3)
+            return Json(Array.Empty<object>());
+
+        var docs = await _mediator.Send(new GetDocumentSuggestionsQuery { Term = term.Trim() });
+
+        return Json(docs.Select(d => new
+        {
+            id = d.Id,
+            title = d.Title,
+            number = d.DocumentNumber
+        }));
+    }
 }

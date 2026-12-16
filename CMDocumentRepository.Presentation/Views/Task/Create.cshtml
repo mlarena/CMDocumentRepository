@@ -35,7 +35,7 @@
 
             <div class="mb-3">
                 <label asp-for="DueDate" class="form-label">Дедлайн</label>
-                <input asp-for="DueDate" type="date" class="form-control" />
+                <input asp-for="DueDate" type="text" asp-format="{0:yyyy-MM-dd HH:mm}" class="form-control date-datetime" />
             </div>
 
             <div class="d-flex gap-2">

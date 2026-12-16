@@ -87,9 +87,103 @@ document.addEventListener('click', function (e) {
     });
 });
 
+// ========================================
+// Flatpickr: единая русская локаль для всех контролов даты/времени
+// ========================================
+function initDatePickers() {
+    if (typeof flatpickr === 'undefined') return;
+    const config = {
+        locale: 'ru',
+        enableTime: true,
+        time_24hr: true,
+        dateFormat: 'Y-m-d H:i',
+        altInput: true,
+        altFormat: 'd.m.Y H:i',
+        allowInput: true,
+        disableMobile: true
+    };
+    // Поля с датой и временем (input.date-datetime)
+    document.querySelectorAll('input.date-datetime').forEach(function (el) {
+        flatpickr(el, config);
+    });
+    // Поля только с датой (input.date-date)
+    document.querySelectorAll('input.date-date').forEach(function (el) {
+        flatpickr(el, Object.assign({}, config, {
+            enableTime: false,
+            dateFormat: 'Y-m-d',
+            altFormat: 'd.m.Y'
+        }));
+    });
+}
+
+// ========================================
+// Автокомплит по названию документа (поле keyword, >2 символов, последние 10)
+// ========================================
+function initSearchAutocomplete() {
+    var input = document.getElementById('searchKeyword');
+    if (!input) return;
+    var url = input.getAttribute('data-autocomplete-url');
+    var box = document.getElementById('searchSuggest');
+    if (!url || !box) return;
+
+    var timer = null;
+
+    function hideBox() {
+        box.innerHTML = '';
+        box.classList.add('d-none');
+    }
+
+    function renderList(list) {
+        box.innerHTML = '';
+        list.forEach(function (d) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'list-group-item list-group-item-action small';
+            var strong = document.createElement('strong');
+            strong.textContent = d.title;
+            btn.appendChild(strong);
+            var span = document.createElement('span');
+            span.className = 'text-muted ms-2 small';
+            span.textContent = d.number || '';
+            btn.appendChild(span);
+            btn.addEventListener('click', function () {
+                input.value = d.title;
+                hideBox();
+            });
+            box.appendChild(btn);
+        });
+        box.classList.toggle('d-none', list.length === 0);
+    }
+
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        var term = input.value.trim();
+        if (term.length < 3) {
+            hideBox();
+            return;
+        }
+        timer = setTimeout(function () {
+            fetch(url + '?term=' + encodeURIComponent(term))
+                .then(function (r) { return r.json(); })
+                .then(function (data) { renderList(Array.isArray(data) ? data.slice(0, 10) : []); })
+                .catch(function () { hideBox(); });
+        }, 300);
+    });
+
+    // Скрытие по клику вне списка и по Escape
+    document.addEventListener('click', function (e) {
+        if (!box.contains(e.target) && e.target !== input) hideBox();
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') hideBox();
+    });
+}
+
 // Инициализация
 document.addEventListener('DOMContentLoaded', function() {
     initTheme();
+    initDatePickers();
+    initSearchAutocomplete();
     // Автоскрытие ошибок из query string
     var errContainer = document.getElementById('error-toast-container');
     if (errContainer) {
