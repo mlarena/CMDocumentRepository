@@ -110,7 +110,7 @@
                 @if (Model.Role != UserRole.SuperAdmin)
                 {
                     <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-                        <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('Удалить пользователя?')">
+                        <button type="submit" class="btn btn-outline-danger w-100" data-confirm="Удалить пользователя?">
                             <i class="bi bi-trash"></i> Удалить
                         </button>
                     </form>

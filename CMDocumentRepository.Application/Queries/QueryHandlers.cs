@@ -677,7 +677,8 @@ public class GetTaskByIdQueryHandler : IRequestHandler<GetTaskByIdQuery, TaskDto
             CreatorName = creator != null ? $"{creator.LastName} {creator.FirstName}" : string.Empty,
             CreatedAt = task.CreatedAt,
             DueDate = task.DueDate,
-            OrderNumber = task.OrderNumber
+            OrderNumber = task.OrderNumber,
+            DocumentId = task.DocumentId
         };
     }
 }
@@ -715,7 +716,8 @@ public class GetAllTasksQueryHandler : IRequestHandler<GetAllTasksQuery, List<Ta
             CreatedBy = t.CreatedBy,
             CreatedAt = t.CreatedAt,
             DueDate = t.DueDate,
-            OrderNumber = t.OrderNumber
+            OrderNumber = t.OrderNumber,
+            DocumentId = t.DocumentId
         }).ToList();
     }
 }
@@ -744,7 +746,8 @@ public class GetTasksByStatusQueryHandler : IRequestHandler<GetTasksByStatusQuer
             CreatedBy = t.CreatedBy,
             CreatedAt = t.CreatedAt,
             DueDate = t.DueDate,
-            OrderNumber = t.OrderNumber
+            OrderNumber = t.OrderNumber,
+            DocumentId = t.DocumentId
         }).ToList();
     }
 }
@@ -773,7 +776,8 @@ public class GetMyTasksQueryHandler : IRequestHandler<GetMyTasksQuery, List<Task
             CreatedBy = t.CreatedBy,
             CreatedAt = t.CreatedAt,
             DueDate = t.DueDate,
-            OrderNumber = t.OrderNumber
+            OrderNumber = t.OrderNumber,
+            DocumentId = t.DocumentId
         }).ToList();
     }
 }

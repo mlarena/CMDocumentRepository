@@ -42,6 +42,9 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("timestamp without time zone");
 

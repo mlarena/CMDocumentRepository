@@ -55,6 +55,38 @@ function getSelectedIds() {
     return Array.from(document.querySelectorAll('.select-item:checked')).map(cb => cb.value);
 }
 
+// Модальное окно подтверждения (замена confirm())
+function showConfirm(title, message, onConfirm) {
+    const modalEl = document.getElementById('confirmModal');
+    if (!modalEl || typeof bootstrap === 'undefined') {
+        if (window.confirm(message)) onConfirm();
+        return;
+    }
+    document.getElementById('confirmModalTitle').textContent = title || 'Подтверждение';
+    document.getElementById('confirmModalMessage').textContent = message || '';
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const okBtn = document.getElementById('confirmModalOk');
+    const newOk = okBtn.cloneNode(true);
+    okBtn.parentNode.replaceChild(newOk, okBtn);
+    newOk.addEventListener('click', function () {
+        modal.hide();
+        onConfirm();
+    });
+    modal.show();
+}
+
+// Делегирование: кнопки с data-confirm="Сообщение" вместо onclick="return confirm(...)"
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-confirm]');
+    if (!btn) return;
+    e.preventDefault();
+    const message = btn.getAttribute('data-confirm');
+    showConfirm('Подтверждение', message, function () {
+        const form = btn.closest('form');
+        if (form) form.submit();
+    });
+});
+
 // Инициализация
 document.addEventListener('DOMContentLoaded', function() {
     initTheme();

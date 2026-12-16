@@ -11,17 +11,20 @@ public class SendForApprovalCommandHandler : IRequestHandler<SendForApprovalComm
     private readonly IDocumentRepository _documentRepository;
     private readonly IApprovalRepository _approvalRepository;
     private readonly IUserRepository _userRepository;
+    private readonly ITaskRepository _taskRepository;
     private readonly IEmailService _emailService;
 
     public SendForApprovalCommandHandler(
         IDocumentRepository documentRepository,
         IApprovalRepository approvalRepository,
         IUserRepository userRepository,
+        ITaskRepository taskRepository,
         IEmailService emailService)
     {
         _documentRepository = documentRepository;
         _approvalRepository = approvalRepository;
         _userRepository = userRepository;
+        _taskRepository = taskRepository;
         _emailService = emailService;
     }
 
@@ -32,6 +35,9 @@ public class SendForApprovalCommandHandler : IRequestHandler<SendForApprovalComm
 
         if (document.Status != DocumentStatus.Draft && document.Status != DocumentStatus.Rework)
             throw new InvalidOperationException("Документ можно отправить на согласование только из статуса Черновик или На доработке");
+
+        if (request.ApproverIds == null || request.ApproverIds.Count == 0)
+            throw new InvalidOperationException("Не выбраны согласующие");
 
         var sender = await _userRepository.GetByIdAsync(request.SentBy)
             ?? throw new KeyNotFoundException("Отправитель не найден");
@@ -54,6 +60,22 @@ public class SendForApprovalCommandHandler : IRequestHandler<SendForApprovalComm
 
             await _approvalRepository.AddAsync(approval);
 
+            // Задача на согласование в личном списке задач согласующего
+            var task = new AppTask
+            {
+                Id = Guid.NewGuid(),
+                Title = $"Согласование документа {document.DocumentNumber}",
+                Description = $"Требуется согласовать документ «{document.Title}»",
+                Priority = TaskPriority.High,
+                Status = AppTaskStatus.Backlog,
+                AssigneeId = approverId,
+                CreatedBy = request.SentBy,
+                DocumentId = document.Id,
+                OrderNumber = 0,
+                CreatedAt = DateTime.UtcNow
+            };
+            await _taskRepository.AddAsync(task);
+
             await _emailService.SendApprovalNotificationAsync(
                 approver.Email,
                 document.DocumentNumber,
@@ -73,17 +95,20 @@ public class ApproveDocumentCommandHandler : IRequestHandler<ApproveDocumentComm
     private readonly IDocumentRepository _documentRepository;
     private readonly IApprovalRepository _approvalRepository;
     private readonly IUserRepository _userRepository;
+    private readonly ITaskRepository _taskRepository;
     private readonly IEmailService _emailService;
 
     public ApproveDocumentCommandHandler(
         IDocumentRepository documentRepository,
         IApprovalRepository approvalRepository,
         IUserRepository userRepository,
+        ITaskRepository taskRepository,
         IEmailService emailService)
     {
         _documentRepository = documentRepository;
         _approvalRepository = approvalRepository;
         _userRepository = userRepository;
+        _taskRepository = taskRepository;
         _emailService = emailService;
     }
 
@@ -102,6 +127,14 @@ public class ApproveDocumentCommandHandler : IRequestHandler<ApproveDocumentComm
         approval.Comment = request.Comment;
         approval.ApprovedAt = DateTime.UtcNow;
         await _approvalRepository.UpdateAsync(approval);
+
+        // Закрываем задачу на согласование в списке задач согласующего
+        var approvalTask = await _taskRepository.GetByDocumentAndAssigneeAsync(approval.DocumentId, request.ApproverId);
+        if (approvalTask != null)
+        {
+            approvalTask.Status = AppTaskStatus.Done;
+            await _taskRepository.UpdateAsync(approvalTask);
+        }
 
         if (await _approvalRepository.AllApprovedAsync(approval.DocumentId))
         {
@@ -135,15 +168,18 @@ public class RejectDocumentCommandHandler : IRequestHandler<RejectDocumentComman
     private readonly IApprovalRepository _approvalRepository;
     private readonly IDocumentRepository _documentRepository;
     private readonly IDocumentVersionRepository _versionRepository;
+    private readonly ITaskRepository _taskRepository;
 
     public RejectDocumentCommandHandler(
         IApprovalRepository approvalRepository,
         IDocumentRepository documentRepository,
-        IDocumentVersionRepository versionRepository)
+        IDocumentVersionRepository versionRepository,
+        ITaskRepository taskRepository)
     {
         _approvalRepository = approvalRepository;
         _documentRepository = documentRepository;
         _versionRepository = versionRepository;
+        _taskRepository = taskRepository;
     }
 
     public async Task<bool> Handle(RejectDocumentCommand request, CancellationToken cancellationToken)
@@ -163,6 +199,14 @@ public class RejectDocumentCommandHandler : IRequestHandler<RejectDocumentComman
         approval.ApprovedAt = DateTime.UtcNow;
         await _approvalRepository.UpdateAsync(approval);
 
+        // Закрываем задачу на согласование в списке задач согласующего
+        var approvalTask = await _taskRepository.GetByDocumentAndAssigneeAsync(approval.DocumentId, approval.ApproverId);
+        if (approvalTask != null)
+        {
+            approvalTask.Status = AppTaskStatus.Done;
+            await _taskRepository.UpdateAsync(approvalTask);
+        }
+
         var document = await _documentRepository.GetByIdAsync(approval.DocumentId);
         if (document != null)
         {
@@ -179,17 +223,20 @@ public class RequestReworkCommandHandler : IRequestHandler<RequestReworkCommand,
     private readonly IDocumentRepository _documentRepository;
     private readonly IApprovalRepository _approvalRepository;
     private readonly IUserRepository _userRepository;
+    private readonly ITaskRepository _taskRepository;
     private readonly IEmailService _emailService;
 
     public RequestReworkCommandHandler(
         IDocumentRepository documentRepository,
         IApprovalRepository approvalRepository,
         IUserRepository userRepository,
+        ITaskRepository taskRepository,
         IEmailService emailService)
     {
         _documentRepository = documentRepository;
         _approvalRepository = approvalRepository;
         _userRepository = userRepository;
+        _taskRepository = taskRepository;
         _emailService = emailService;
     }
 
@@ -208,6 +255,14 @@ public class RequestReworkCommandHandler : IRequestHandler<RequestReworkCommand,
         approval.Comment = request.Comment;
         approval.ApprovedAt = DateTime.UtcNow;
         await _approvalRepository.UpdateAsync(approval);
+
+        // Закрываем задачу на согласование в списке задач согласующего
+        var approvalTask = await _taskRepository.GetByDocumentAndAssigneeAsync(approval.DocumentId, request.ApproverId);
+        if (approvalTask != null)
+        {
+            approvalTask.Status = AppTaskStatus.Done;
+            await _taskRepository.UpdateAsync(approvalTask);
+        }
 
         var document = await _documentRepository.GetByIdAsync(approval.DocumentId);
         if (document != null)

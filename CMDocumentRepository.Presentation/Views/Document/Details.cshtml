@@ -19,7 +19,7 @@
             @if (!Model.IsDeleted)
             {
                 <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
-                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Переместить в корзину?')">
+                    <button type="submit" class="btn btn-outline-danger" data-confirm="Переместить в корзину?">
                         <i class="bi bi-trash"></i> Удалить
                     </button>
                 </form>
@@ -130,6 +130,24 @@
                             </div>
                         </dd>
                     }
+
+                    @if (ViewBag.Metadata is Dictionary<string, string?> metaDict && metaDict.Count > 0)
+                    {
+                        <dt class="col-sm-3">Метаданные:</dt>
+                        <dd class="col-sm-9">
+                            <table class="table table-sm mb-0">
+                                <tbody>
+                                    @foreach (var kv in metaDict)
+                                    {
+                                        <tr>
+                                            <td class="text-muted">@kv.Key</td>
+                                            <td>@(kv.Value ?? "—")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </dd>
+                    }
                 </dl>
             </div>
         </div>
@@ -215,6 +233,41 @@
                     <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal">
                         <i class="bi bi-x-circle"></i> Отклонить
                     </button>
+                }
+
+                @if (!Model.IsDeleted)
+                {
+                    <hr />
+                    <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post" class="mt-2">
+                        <label class="form-label fw-semibold">Изменить статус:</label>
+                        <select name="status" class="form-select mb-2">
+                            @foreach (var status in Enum.GetValues<CMDocumentRepository.Domain.Enums.DocumentStatus>())
+                            {
+                                var label = status switch
+                                {
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.Draft => "Черновик",
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.PendingApproval => "На согласовании",
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.Approved => "Согласован",
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.Rejected => "Отклонён",
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.Rework => "На доработке",
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.Active => "Действует",
+                                    CMDocumentRepository.Domain.Enums.DocumentStatus.Archived => "Архив",
+                                    _ => status.ToString()
+                                };
+                                if (status == Model.Status)
+                                {
+                                    <option value="@status" selected>@label</option>
+                                }
+                                else
+                                {
+                                    <option value="@status">@label</option>
+                                }
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-arrow-repeat"></i> Применить статус
+                        </button>
+                    </form>
                 }
             </div>
         </div>

@@ -43,6 +43,16 @@ public class TaskRepository : Repository<AppTask>, ITaskRepository
             .ToListAsync();
     }
 
+    public async Task<AppTask?> GetByDocumentAndAssigneeAsync(Guid documentId, Guid assigneeId)
+    {
+        return await _dbSet
+            .Where(t => t.DocumentId == documentId
+                     && t.AssigneeId == assigneeId
+                     && t.Status != AppTaskStatus.Done)
+            .OrderByDescending(t => t.CreatedAt)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task UpdateOrderAsync(Guid taskId, int newOrder, AppTaskStatus newStatus)
     {
         var task = await _dbSet.FindAsync(taskId);

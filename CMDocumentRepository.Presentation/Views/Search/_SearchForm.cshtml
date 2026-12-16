@@ -1,0 +1,63 @@
+@{
+    var keyword = ViewBag.Keyword as string ?? "";
+    var status = ViewBag.Status as CMDocumentRepository.Domain.Enums.DocumentStatus?;
+    var dateFrom = ViewBag.DateFrom as DateTime?;
+    var dateTo = ViewBag.DateTo as DateTime?;
+}
+
+<!-- Форма поиска (используется на Index и Results, контролы не скрываются) -->
+<form asp-controller="Search" asp-action="Results" method="get">
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Ключевое слово</label>
+                <input type="text" name="keyword" value="@keyword" class="form-control" placeholder="Введите название, описание или номер документа" />
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Статус</label>
+                    <select name="status" class="form-select">
+                        <option value="">Все статусы</option>
+                        @foreach (var s in Enum.GetValues<CMDocumentRepository.Domain.Enums.DocumentStatus>())
+                        {
+                            var label = s switch
+                            {
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.Draft => "Черновик",
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.PendingApproval => "На согласовании",
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.Approved => "Согласован",
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.Rejected => "Отклонён",
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.Rework => "На доработке",
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.Active => "Действует",
+                                CMDocumentRepository.Domain.Enums.DocumentStatus.Archived => "Архив",
+                                _ => s.ToString()
+                            };
+                            if (status == s)
+                            {
+                                <option value="@s" selected>@label</option>
+                            }
+                            else
+                            {
+                                <option value="@s">@label</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Дата от</label>
+                    <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Дата до</label>
+                    <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search"></i> Найти
+            </button>
+        </div>
+    </div>
+</form>

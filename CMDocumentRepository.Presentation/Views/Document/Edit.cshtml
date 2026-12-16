@@ -82,9 +82,7 @@
             </div>
 
             <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="mb-0">Сроки действия</h5>
-                </div>
+                <h5 class="card-header mb-0">Сроки действия</h5>
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -106,9 +104,98 @@
                 <a asp-action="Index" class="btn btn-outline-secondary">Отмена</a>
             </div>
         </form>
+
+        <!-- Метаданные (отдельная форма: динамические пары ключ-значение) -->
+        <div class="card mb-4 mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">Метаданные</h5>
+            </div>
+            <form asp-action="UpdateMetadata" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
+                <div class="card-body">
+                    <div id="metadataRows">
+                        @{
+                            var metaDict = ViewBag.Metadata as Dictionary<string, string?> ?? new Dictionary<string, string?>();
+                            var metaIndex = 0;
+                        }
+                        @foreach (var kv in metaDict)
+                        {
+                            <div class="row mb-2 metadata-row">
+                                <div class="col-md-5">
+                                    <input type="text" name="metaKeys" value="@kv.Key" class="form-control" placeholder="Ключ" />
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="text" name="metaValues" value="@kv.Value" class="form-control" placeholder="Значение" />
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            metaIndex++;
+                        }
+                        @if (metaDict.Count == 0)
+                        {
+                            <div class="row mb-2 metadata-row">
+                                <div class="col-md-5">
+                                    <input type="text" name="metaKeys" class="form-control" placeholder="Ключ" />
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="text" name="metaValues" class="form-control" placeholder="Значение" />
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <button type="button" id="addMetadataRow" class="btn btn-sm btn-outline-primary mt-2">
+                        <i class="bi bi-plus"></i> Добавить поле
+                    </button>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Сохранить метаданные
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('addMetadataRow').addEventListener('click', function () {
+            const container = document.getElementById('metadataRows');
+            const row = document.createElement('div');
+            row.className = 'row mb-2 metadata-row';
+            row.innerHTML = `
+                <div class="col-md-5">
+                    <input type="text" name="metaKeys" class="form-control" placeholder="Ключ" />
+                </div>
+                <div class="col-md-5">
+                    <input type="text" name="metaValues" class="form-control" placeholder="Значение" />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-danger w-100 remove-metadata-row">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>`;
+            container.appendChild(row);
+        });
+
+        document.getElementById('metadataRows').addEventListener('click', function (e) {
+            const btn = e.target.closest('.remove-metadata-row');
+            if (!btn) return;
+            const rows = document.querySelectorAll('.metadata-row');
+            if (rows.length > 1) {
+                btn.closest('.metadata-row').remove();
+            } else {
+                rows[0].querySelectorAll('input').forEach(i => i.value = '');
+            }
+        });
+    </script>
 }

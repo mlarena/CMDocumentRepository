@@ -39,7 +39,7 @@
                         @if (!type.IsSystem)
                         {
                             <form asp-action="DeleteDocumentType" asp-route-id="@type.Id" method="post" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить тип?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Удалить тип?">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>

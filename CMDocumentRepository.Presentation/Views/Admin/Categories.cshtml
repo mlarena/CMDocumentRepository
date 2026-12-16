@@ -30,7 +30,7 @@
                     <td>@(cat.Description ?? "—")</td>
                     <td>
                         <form asp-action="DeleteCategory" asp-route-id="@cat.Id" method="post" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить категорию?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Удалить категорию?">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </form>

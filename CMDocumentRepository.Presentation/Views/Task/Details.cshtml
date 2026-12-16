@@ -11,7 +11,7 @@
             <i class="bi bi-pencil"></i> Редактировать
         </a>
         <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
-            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Удалить задачу?')">
+            <button type="submit" class="btn btn-outline-danger" data-confirm="Удалить задачу?">
                 <i class="bi bi-trash"></i> Удалить
             </button>
         </form>
@@ -72,6 +72,16 @@
 
                     <dt class="col-sm-3">Исполнитель:</dt>
                     <dd class="col-sm-9">@(Model.AssigneeName ?? "Не назначен")</dd>
+
+                    @if (Model.DocumentId.HasValue)
+                    {
+                        <dt class="col-sm-3">Документ:</dt>
+                        <dd class="col-sm-9">
+                            <a asp-controller="Document" asp-action="Details" asp-route-id="@Model.DocumentId" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-file-earmark-text"></i> Открыть документ
+                            </a>
+                        </dd>
+                    }
 
                     <dt class="col-sm-3">Создатель:</dt>
                     <dd class="col-sm-9">@Model.CreatorName</dd>

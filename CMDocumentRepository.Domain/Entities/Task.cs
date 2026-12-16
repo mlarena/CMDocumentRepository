@@ -13,6 +13,8 @@ public class AppTask : BaseEntity
     public Guid CreatedBy { get; set; }
     public DateTime? DueDate { get; set; }
     public int OrderNumber { get; set; }
+    /// <summary>Связанный документ (для задач на согласование)</summary>
+    public Guid? DocumentId { get; set; }
 
     public User? Assignee { get; set; }
     public User Creator { get; set; } = null!;

@@ -16,6 +16,8 @@ public record TaskDto
     public DateTime CreatedAt { get; init; }
     public DateTime? DueDate { get; init; }
     public int OrderNumber { get; init; }
+    /// <summary>Связанный документ (для задач на согласование)</summary>
+    public Guid? DocumentId { get; init; }
 }
 
 public record CreateTaskDto

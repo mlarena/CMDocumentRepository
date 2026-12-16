@@ -82,6 +82,9 @@ public class DocumentController : Controller
         var versions = await _mediator.Send(new GetDocumentVersionsQuery { DocumentId = id });
         ViewBag.Versions = versions;
 
+        var metadata = await _mediator.Send(new GetDocumentMetadataQuery { DocumentId = id });
+        ViewBag.Metadata = metadata.Metadata;
+
         var approvers = await _mediator.Send(new GetAvailableApproversQuery());
         ViewBag.Approvers = approvers;
 
@@ -171,6 +174,9 @@ public class DocumentController : Controller
         ViewBag.DocumentTypes = await _mediator.Send(new GetAllDocumentTypesQuery());
         ViewBag.Categories = await _mediator.Send(new GetAllCategoriesQuery());
 
+        var metadata = await _mediator.Send(new GetDocumentMetadataQuery { DocumentId = id });
+        ViewBag.Metadata = metadata.Metadata;
+
         var model = new UpdateDocumentDto
         {
             Title = document.Title,
@@ -243,6 +249,43 @@ public class DocumentController : Controller
     public async Task<IActionResult> Restore(Guid id)
     {
         await _mediator.Send(new RestoreDocumentCommand { Id = id });
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetStatus(Guid id, DocumentStatus status)
+    {
+        var userId = GetUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+
+        await _mediator.Send(new SetDocumentStatusCommand
+        {
+            Id = id,
+            Status = status,
+            ApprovedBy = status == DocumentStatus.Approved ? userId.Value : null
+        });
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateMetadata(Guid id, string[] metaKeys, string[] metaValues)
+    {
+        var metadata = new Dictionary<string, string?>();
+        for (var i = 0; i < (metaKeys?.Length ?? 0) && i < (metaValues?.Length ?? 0); i++)
+        {
+            if (!string.IsNullOrWhiteSpace(metaKeys[i]))
+                metadata[metaKeys[i].Trim()] = metaValues[i];
+        }
+
+        await _mediator.Send(new UpdateDocumentMetadataCommand
+        {
+            DocumentId = id,
+            Metadata = metadata
+        });
+
         return RedirectToAction(nameof(Details), new { id });
     }
 
