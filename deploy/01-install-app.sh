@@ -38,7 +38,22 @@ fi
 
 echo "==> [1/7] Installing prerequisites..."
 apt-get update -y
-apt-get install -y libicu72 curl unzip
+apt-get install -y curl unzip
+
+# ICU is required for .NET globalization (cultures, ru sorting/formatting).
+# The package name embeds the ICU version and differs between releases
+# (libicu72 on Debian 12, libicu76 on Debian 13, ...), so detect it.
+if ! ldconfig -p 2>/dev/null | grep -q 'libicuuc\.so'; then
+    ICU_PKG="$(apt-cache search --names-only '^libicu[0-9]+$' | awk '{print $1}' | sort -V | tail -n 1)"
+    if [ -n "$ICU_PKG" ]; then
+        apt-get install -y "$ICU_PKG"
+        echo "    installed: ${ICU_PKG}"
+    else
+        echo "    WARNING: no libicu package found in apt repositories - install it manually"
+    fi
+else
+    echo "    ICU is already present"
+fi
 
 echo "==> [2/7] Preparing PostgreSQL..."
 if [ "$DB_HOST" = "localhost" ] || [ "$DB_HOST" = "127.0.0.1" ]; then
@@ -50,11 +65,26 @@ if [ "$DB_HOST" = "localhost" ] || [ "$DB_HOST" = "127.0.0.1" ]; then
     if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" | grep -q 1; then
         sudo -u postgres psql -c "CREATE USER \"${DB_USER}\" WITH PASSWORD '${DB_PASSWORD}';"
         echo "    created PostgreSQL role: ${DB_USER}"
+    else
+        # Sync the password with deploy.conf: a freshly installed PostgreSQL
+        # creates the postgres role WITHOUT a password, so TCP login fails
+        # with 28P01 "password authentication failed" (local peer auth works,
+        # but the application connects over TCP).
+        sudo -u postgres psql -c "ALTER USER \"${DB_USER}\" WITH PASSWORD '${DB_PASSWORD}';"
+        echo "    password of PostgreSQL role ${DB_USER} synced with deploy.conf"
     fi
     # Database
     if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1; then
         sudo -u postgres psql -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\";"
         echo "    created database: ${DB_NAME}"
+    fi
+    # Fail fast: check the TCP connection with the configured password
+    if PGPASSWORD="${DB_PASSWORD}" psql -h 127.0.0.1 -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" -c "SELECT 1" >/dev/null 2>&1; then
+        echo "    DB connection OK (tcp://${DB_USER}@127.0.0.1:${DB_PORT}/${DB_NAME})"
+    else
+        echo "ERROR: cannot connect to PostgreSQL with the settings from deploy.conf"
+        echo "       check DB_USER/DB_PASSWORD and pg_hba.conf authentication method"
+        exit 1
     fi
 else
     echo "    remote DB host (${DB_HOST}) - make sure the database exists"
