@@ -1,0 +1,23 @@
+[Unit]
+Description=CMDocumentRepository - document management system (DMS)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=cmapp
+Group=cmapp
+WorkingDirectory=/opt/cm-document-repository
+ExecStart=/opt/cm-document-repository/CMDocumentRepository.Presentation
+Restart=always
+RestartSec=5
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://localhost:5000
+Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
+Environment=DOTNET_gcServer=1
+SyslogIdentifier=cm-document-repository
+TimeoutStopSec=30
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

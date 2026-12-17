@@ -1,0 +1,147 @@
+#!/bin/bash
+# ============================================================================
+# 01-install-app.sh -- CMDocumentRepository installation on Debian 12
+#
+# Installs prerequisites (libicu, PostgreSQL), creates the database and the
+# application user, unpacks app.zip, configures the connection string,
+# installs the systemd service (and optional nginx reverse proxy) and starts
+# the application. Database schema is created automatically on first start
+# (EF Core migrations run at startup).
+#
+# Usage (as root, from the directory that contains app.zip and deploy/):
+#   sudo bash deploy/01-install-app.sh
+# ============================================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${SCRIPT_DIR}/deploy.conf"
+
+if [ ! -f "$CONFIG_FILE" ]; then
+    echo "ERROR: config not found: $CONFIG_FILE"
+    echo "       copy deploy.conf.example to deploy.conf and edit it first"
+    exit 1
+fi
+# shellcheck source=deploy.conf
+source "$CONFIG_FILE"
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "ERROR: run this script as root (sudo bash 01-install-app.sh)"
+    exit 1
+fi
+
+# app.zip is expected one level above the deploy/ directory
+APP_ZIP="$(dirname "$SCRIPT_DIR")/app.zip"
+if [ ! -f "$APP_ZIP" ]; then
+    echo "ERROR: app.zip not found: $APP_ZIP"
+    exit 1
+fi
+
+echo "==> [1/7] Installing prerequisites..."
+apt-get update -y
+apt-get install -y libicu72 curl unzip
+
+echo "==> [2/7] Preparing PostgreSQL..."
+if [ "$DB_HOST" = "localhost" ] || [ "$DB_HOST" = "127.0.0.1" ]; then
+    if ! command -v psql >/dev/null 2>&1; then
+        apt-get install -y postgresql
+        systemctl enable --now postgresql
+    fi
+    # Role
+    if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" | grep -q 1; then
+        sudo -u postgres psql -c "CREATE USER \"${DB_USER}\" WITH PASSWORD '${DB_PASSWORD}';"
+        echo "    created PostgreSQL role: ${DB_USER}"
+    fi
+    # Database
+    if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1; then
+        sudo -u postgres psql -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\";"
+        echo "    created database: ${DB_NAME}"
+    fi
+else
+    echo "    remote DB host (${DB_HOST}) - make sure the database exists"
+fi
+
+echo "==> [3/7] Creating application user..."
+if ! id "$APP_USER" >/dev/null 2>&1; then
+    useradd --system --home "$APP_DIR" --shell /usr/sbin/nologin "$APP_USER"
+    echo "    created system user: ${APP_USER}"
+fi
+
+echo "==> [4/7] Unpacking application to ${APP_DIR}..."
+mkdir -p "$APP_DIR"
+unzip -o -q "$APP_ZIP" -d "$APP_DIR"
+mkdir -p "$APP_DIR/uploads" "$APP_DIR/logs"
+
+echo "==> [5/7] Writing connection string..."
+APPSETTINGS="${APP_DIR}/appsettings.json"
+if [ -f "$APPSETTINGS" ]; then
+    CONN="Host=${DB_HOST};Port=${DB_PORT};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+    sed -i.bak -E "s#(\"DefaultConnection\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")#\1${CONN}\2#" "$APPSETTINGS"
+    echo "    updated ${APPSETTINGS}"
+else
+    echo "    WARNING: appsettings.json not found in ${APP_DIR}"
+fi
+chown -R "$APP_USER:$APP_GROUP" "$APP_DIR"
+
+echo "==> [6/7] Installing systemd service..."
+UNIT_SRC="${SCRIPT_DIR}/${SERVICE_FILE}"
+UNIT_DST="/etc/systemd/system/${SERVICE_FILE}"
+if [ ! -f "$UNIT_SRC" ]; then
+    echo "ERROR: service file not found: $UNIT_SRC"
+    exit 1
+fi
+cp "$UNIT_SRC" "$UNIT_DST"
+# Rewrite paths and user inside the unit to match deploy.conf
+sed -i "s#/opt/cm-document-repository#${APP_DIR}#g" "$UNIT_DST"
+sed -i "s#^User=cmapp#User=${APP_USER}#; s#^Group=cmapp#Group=${APP_GROUP}#; s#^ExecStart=${APP_DIR}/#ExecStart=${APP_DIR}/#" "$UNIT_DST"
+sed -i "s#Environment=ASPNETCORE_URLS=http://localhost:5000#Environment=ASPNETCORE_URLS=http://localhost:${APP_PORT}#" "$UNIT_DST"
+systemctl daemon-reload
+systemctl enable "$SERVICE_NAME"
+
+echo "==> [7/7] Starting service..."
+systemctl restart "$SERVICE_NAME"
+sleep 3
+
+# Optional nginx reverse proxy
+if [ "${ENABLE_NGINX:-no}" = "yes" ]; then
+    echo "==> Configuring nginx reverse proxy..."
+    apt-get install -y nginx
+    NGINX_CONF="/etc/nginx/sites-available/${APP_NAME}"
+    cat > "$NGINX_CONF" <<EOF
+server {
+    listen 80;
+    server_name ${NGINX_SERVER_NAME};
+
+    client_max_body_size 100M;
+
+    location / {
+        proxy_pass http://127.0.0.1:${APP_PORT};
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 300;
+    }
+}
+EOF
+    ln -sf "$NGINX_CONF" "/etc/nginx/sites-enabled/${APP_NAME}"
+    rm -f /etc/nginx/sites-enabled/default
+    nginx -t && systemctl reload nginx
+    echo "    nginx site: ${NGINX_CONF}"
+fi
+
+echo ""
+echo "==> Health check..."
+if curl -fsS "http://localhost:${APP_PORT}/" -o /dev/null; then
+    echo "    application is responding on http://localhost:${APP_PORT}"
+else
+    echo "    WARNING: no response yet - check: journalctl -u ${SERVICE_NAME}"
+fi
+
+echo ""
+echo "============================================================"
+echo "  INSTALLATION COMPLETE"
+echo "  App dir : ${APP_DIR}"
+echo "  Service : ${SERVICE_NAME} (systemctl status ${SERVICE_NAME})"
+echo "  Logs    : journalctl -u ${SERVICE_NAME} -f"
+echo "  Login   : su / 1234567890 (change it after first login)"
+echo "============================================================"

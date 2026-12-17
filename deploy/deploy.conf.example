@@ -1,0 +1,38 @@
+# ============================================================================
+# deploy.conf -- CMDocumentRepository deployment configuration
+#
+# Copy this file to deploy.conf (next to the install scripts), edit the
+# values and run 01-install-app.sh. deploy.conf is NOT included into the
+# deployment bundle by default (it may contain the real database password),
+# deploy.conf.example is included instead. Use build.ps1 -IncludeConf to
+# force-include deploy.conf into the bundle.
+# ============================================================================
+
+# --- Application -------------------------------------------------------------
+APP_NAME="cm-document-repository"
+APP_USER="cmapp"
+APP_GROUP="cmapp"
+
+# Target directory on the server (application is unpacked here)
+APP_DIR="/opt/cm-document-repository"
+
+# Internal HTTP port (nginx reverse-proxies public traffic to it)
+APP_PORT=5000
+
+# --- PostgreSQL --------------------------------------------------------------
+DB_HOST="localhost"
+DB_PORT=5432
+DB_NAME="CMDocumentRepository"
+DB_USER="postgres"
+DB_PASSWORD="12345678"
+
+# --- systemd -----------------------------------------------------------------
+# Service file name is taken from the deploy/ directory and installed into
+# /etc/systemd/system/. Paths and user inside are rewritten to APP_DIR/APP_USER.
+SERVICE_NAME="cm-document-repository-explorer"
+SERVICE_FILE="cm-document-repository-explorer.service"
+
+# --- Nginx (optional reverse proxy) ------------------------------------------
+# "yes" -- install nginx and configure a reverse proxy to APP_PORT
+ENABLE_NGINX="yes"
+NGINX_SERVER_NAME="_"
