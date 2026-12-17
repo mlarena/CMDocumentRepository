@@ -70,6 +70,7 @@ public class CreateDocumentCommandHandler : IRequestHandler<CreateDocumentComman
             Title = request.Title,
             Description = request.Description,
             OrganizationId = request.OrganizationId,
+            FolderId = request.FolderId,
             CategoryId = request.CategoryId,
             DocumentTypeId = request.DocumentTypeId,
             Version = 1.0m,
@@ -125,7 +126,7 @@ public class CreateDocumentCommandHandler : IRequestHandler<CreateDocumentComman
             ValidUntil = document.ValidUntil,
             FilePath = document.FilePath,
             FileSize = document.FileSize,
-            FileExtension = document.FileExtension
+            FileExtension = document.FileExtension, FolderId = document.FolderId
         };
     }
 
@@ -294,7 +295,7 @@ public class UpdateDocumentCommandHandler : IRequestHandler<UpdateDocumentComman
             ValidUntil = document.ValidUntil,
             FilePath = document.FilePath,
             FileSize = document.FileSize,
-            FileExtension = document.FileExtension,
+            FileExtension = document.FileExtension, FolderId = document.FolderId,
             FileName = document.FileName
         };
     }

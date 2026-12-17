@@ -142,7 +142,7 @@ public class GetDocumentByIdQueryHandler : IRequestHandler<GetDocumentByIdQuery,
             FileName = doc.FileName,
             FileSize = doc.FileSize,
             FileExtension = doc.FileExtension,
-            IsDeleted = doc.IsDeleted,
+            IsDeleted = doc.IsDeleted, FolderId = doc.FolderId,
             DeletedAt = doc.DeletedAt
         };
     }
@@ -200,7 +200,7 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
                 FileExtension = doc.FileExtension,
-                IsDeleted = doc.IsDeleted
+                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
@@ -243,7 +243,7 @@ public class GetDocumentSuggestionsQueryHandler : IRequestHandler<GetDocumentSug
             ValidUntil = d.ValidUntil,
             FileSize = d.FileSize,
             FileExtension = d.FileExtension,
-            IsDeleted = d.IsDeleted
+            IsDeleted = d.IsDeleted, FolderId = d.FolderId
         }).ToList();
     }
 }

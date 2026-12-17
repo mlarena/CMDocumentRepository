@@ -15,6 +15,8 @@ public record GetPagedDocumentsQuery : IRequest<PagedResult<DocumentDto>>
     public Guid? DocumentTypeId { get; init; }
     public Guid? CreatedBy { get; init; }
     public Guid? OrganizationId { get; init; }
+    /// <summary>Фильтр по папке: null — без фильтра (все документы), значение — документы указанной папки</summary>
+    public Guid? FolderId { get; init; }
 }
 
 public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQuery, PagedResult<DocumentDto>>
@@ -61,6 +63,10 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
             if (request.OrganizationId.HasValue)
                 ftsResults = ftsResults.Where(d => d.OrganizationId == request.OrganizationId.Value);
 
+            // Фильтр по папке
+            if (request.FolderId.HasValue)
+                ftsResults = ftsResults.Where(d => d.FolderId == request.FolderId.Value);
+
             // Не показываем удалённые документы
             ftsResults = ftsResults.Where(d => !d.IsDeleted);
 
@@ -80,7 +86,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
                 request.CategoryId,
                 request.DocumentTypeId,
                 request.CreatedBy,
-                request.OrganizationId);
+                request.OrganizationId,
+                request.FolderId);
 
             items = result.Items;
             totalCount = result.TotalCount;
@@ -114,7 +121,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
                 FileExtension = doc.FileExtension,
-                IsDeleted = doc.IsDeleted
+                IsDeleted = doc.IsDeleted,
+                FolderId = doc.FolderId
             });
         }
 

@@ -10,6 +10,7 @@
 <div class="row">
     <div class="col-md-8">
         <form asp-action="Create" enctype="multipart/form-data">
+            <input type="hidden" name="FolderId" value="@ViewBag.FolderId" />
             <div class="card mb-2">
                 <div class="card-header">
                     <h5 class="mb-0">Основная информация</h5>

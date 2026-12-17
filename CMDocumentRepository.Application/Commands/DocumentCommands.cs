@@ -9,6 +9,7 @@ public record CreateDocumentCommand : IRequest<DocumentDto>
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
     public Guid? OrganizationId { get; init; }
+    public Guid? FolderId { get; init; }
     public Guid CategoryId { get; init; }
     public Guid DocumentTypeId { get; init; }
     public DateTime? ValidFrom { get; init; }

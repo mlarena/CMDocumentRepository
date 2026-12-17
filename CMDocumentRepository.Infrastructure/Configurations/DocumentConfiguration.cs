@@ -25,6 +25,7 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.HasIndex(d => d.DocumentTypeId);
         builder.HasIndex(d => d.CreatedBy);
         builder.HasIndex(d => d.OrganizationId);
+        builder.HasIndex(d => d.FolderId);
         builder.HasIndex(d => d.ValidFrom);
         builder.HasIndex(d => d.ValidUntil);
 
@@ -46,6 +47,11 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.HasOne(d => d.Organization)
             .WithMany(o => o.Documents)
             .HasForeignKey(d => d.OrganizationId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(d => d.Folder)
+            .WithMany(f => f.Documents)
+            .HasForeignKey(d => d.FolderId)
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.Property(d => d.Metadata)

@@ -3,6 +3,10 @@
 @{
     ViewData["Title"] = "Документы";
     string listAction = ViewBag.ListAction as string ?? "Index";
+    var folderTree = ViewBag.FolderTree as List<CMDocumentRepository.Application.DTOs.FolderDto> ?? new();
+    var folderOptions = ViewBag.FolderOptions as List<CMDocumentRepository.Application.DTOs.FolderOptionDto> ?? new();
+    Guid? currentFolderId = ViewBag.CurrentFolderId as Guid?;
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -13,7 +17,7 @@
            class="btn btn-outline-success me-2">
             <i class="bi bi-file-earmark-excel"></i> Экспорт в Excel
         </a>
-        <a asp-action="Create" class="btn btn-primary">
+        <a asp-action="Create" asp-route-folderId="@currentFolderId" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> Создать документ
         </a>
     </div>
@@ -79,20 +83,61 @@
     </div>
 </div>
 
-@if (Model.Items.Any())
-{
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <p class="text-muted mb-0">Найдено документов: @Model.TotalCount</p>
-        <button type="button" class="btn btn-sm btn-outline-secondary toggle-access-btn" onclick="toggleAccessColumn()">
-            <i class="bi bi-eye-slash"></i> Скрыть доступы
+<!-- Папки (каталоги) -->
+<div class="card mb-2">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-folder2"></i> Папки</h6>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createFolderModal" onclick="openCreateFolder('')">
+            <i class="bi bi-folder-plus"></i> Создать папку
         </button>
     </div>
+    <div class="card-body py-2 folder-tree">
+        <div class="folder-row d-flex align-items-center">
+            <span class="folder-toggle-spacer"></span>
+            <a class="folder-link @(currentFolderId == null ? "active" : "")" href="@Url.Action(listAction, "Document")">
+                <i class="bi bi-hdd"></i> Все документы
+            </a>
+        </div>
+        @foreach (var rootFolder in folderTree)
+        {
+            @await Html.PartialAsync("_FolderNode", rootFolder)
+        }
+    </div>
+</div>
 
-    <div class="table-responsive">
-        <table class="table table-hover documents-table">
-            <thead class="table-light">
-                <tr>
-                    <th>Номер</th>
+@if (Model.Items.Any())
+{
+    <form asp-controller="Folder" asp-action="MoveDocuments" method="post" id="move-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex align-items-center gap-2">
+                <select name="targetFolderId" class="form-select form-select-sm" style="width:auto;">
+                    <option value="">— В корень —</option>
+                    @foreach (var opt in folderOptions)
+                    {
+                        <option value="@opt.Id">@opt.DisplayName</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-folder-symlink"></i> Переместить выбранные
+                </button>
+                <span id="move-count" class="text-muted small">не выбрано</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <p class="text-muted mb-0 me-2">Найдено документов: @Model.TotalCount</p>
+                <button type="button" class="btn btn-sm btn-outline-secondary toggle-access-btn" onclick="toggleAccessColumn()">
+                    <i class="bi bi-eye-slash"></i> Скрыть доступы
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover documents-table">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:32px;"><input type="checkbox" class="doc-check-all" onchange="toggleAllDocs(this)" title="Выбрать все" /></th>
+                        <th>Номер</th>
                     <th>Название</th>
                     <th>Тип</th>
                     <th>Категория</th>
@@ -108,6 +153,7 @@
                 @foreach (var doc in Model.Items)
                 {
                     <tr>
+                        <td><input type="checkbox" class="doc-check" name="documentIds" value="@doc.Id" onchange="updateMoveBar()" /></td>
                         <td><code>@doc.DocumentNumber</code></td>
                         <td>@doc.Title</td>
                         <td>@doc.DocumentTypeName</td>
@@ -206,6 +252,7 @@
             </tbody>
         </table>
     </div>
+    </form>
 
     <!-- Пагинация -->
     @if (Model.TotalPages > 1)
@@ -248,3 +295,46 @@ else
         <i class="bi bi-info-circle"></i> Документы не найдены
     </div>
 }
+
+<!-- Модальное окно создания папки -->
+<div class="modal fade" id="createFolderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-controller="Folder" asp-action="Create" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <div class="modal-header py-2">
+                <h6 class="modal-title"><i class="bi bi-folder-plus"></i> Новая папка</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Родительская папка</label>
+                <select name="parentId" id="folder-parent-select" class="form-select mb-2">
+                    <option value="">— Корень —</option>
+                    @foreach (var opt in folderOptions)
+                    {
+                        <option value="@opt.Id">@opt.DisplayName</option>
+                    }
+                </select>
+                <label class="form-label">Название папки</label>
+                <input type="text" name="name" id="folder-name-input" class="form-control" maxlength="200" required />
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check-circle"></i> Создать</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Скрытые формы переименования и удаления папок -->
+<form asp-controller="Folder" asp-action="Rename" method="post" id="folder-rename-form" class="d-none">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <input type="hidden" name="id" id="folder-rename-id" />
+    <input type="hidden" name="name" id="folder-rename-name" />
+</form>
+<form asp-controller="Folder" asp-action="Delete" method="post" id="folder-delete-form" class="d-none">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <input type="hidden" name="id" id="folder-delete-id" />
+</form>

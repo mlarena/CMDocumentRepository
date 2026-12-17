@@ -178,6 +178,53 @@ textarea.form-control {
   font-size: 0.78rem;
 }
 
+/* ---------- 7. Дерево папок (каталоги) ---------- */
+.folder-tree .folder-row {
+  padding: 1px 0;
+}
+
+.folder-toggle {
+  color: var(--bs-secondary-color, #6c757d);
+  width: 22px;
+  text-align: center;
+}
+
+.folder-toggle-spacer {
+  display: inline-block;
+  width: 22px;
+}
+
+.folder-link {
+  text-decoration: none;
+  color: inherit;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.folder-link:hover {
+  background: rgba(13, 110, 253, 0.10);
+}
+
+.folder-link.active {
+  background: #0d6efd;
+  color: #fff;
+}
+
+.folder-children {
+  padding-left: 22px;
+  margin-left: 10px;
+  border-left: 1px solid rgba(108, 117, 125, 0.35);
+}
+
+.folder-actions {
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.folder-row:hover .folder-actions {
+  opacity: 1;
+}
+
 .badge-status {
   font-size: 0.75rem;
 }

@@ -28,12 +28,15 @@ public class Document : BaseEntity
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
     public Guid? DeletedBy { get; set; }
+    /// <summary>Папка (каталог) документа; null — документ в корне</summary>
+    public Guid? FolderId { get; set; }
     public JsonDocument? Metadata { get; set; }
 
     public Category Category { get; set; } = null!;
     public DocumentType DocumentType { get; set; } = null!;
     public User Creator { get; set; } = null!;
     public Organization? Organization { get; set; }
+    public Folder? Folder { get; set; }
     public ICollection<DocumentVersion> Versions { get; set; } = new List<DocumentVersion>();
     public ICollection<Approval> Approvals { get; set; } = new List<Approval>();
     public ICollection<DocumentPermission> Permissions { get; set; } = new List<DocumentPermission>();

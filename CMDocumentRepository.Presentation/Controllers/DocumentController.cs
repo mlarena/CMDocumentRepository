@@ -28,7 +28,7 @@ public class DocumentController : Controller
         _fileService = fileService;
     }
 
-    public async Task<IActionResult> Index(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    public async Task<IActionResult> Index(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
     {
         var result = await _mediator.Send(new GetPagedDocumentsQuery
         {
@@ -38,42 +38,44 @@ public class DocumentController : Controller
             Status = status,
             CategoryId = categoryId,
             DocumentTypeId = documentTypeId,
-            OrganizationId = Helpers.OrganizationContext.Get(HttpContext)
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext),
+            FolderId = folderId
         });
 
-        await SetupFilterViewBag("Index", status, categoryId, documentTypeId, keyword);
+        await SetupFilterViewBag("Index", status, categoryId, documentTypeId, keyword, folderId);
         return View(result);
     }
 
-    public async Task<IActionResult> MyDocuments(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    public async Task<IActionResult> MyDocuments(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
     {
         var userId = GetUserId();
         if (!userId.HasValue) return RedirectToAction("Login", "Account");
 
         var documents = await _mediator.Send(new GetMyDocumentsQuery { UserId = userId.Value, OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
-        return await BuildFilteredView(documents, "MyDocuments", page, pageSize, status, categoryId, documentTypeId, keyword);
+        return await BuildFilteredView(documents, "MyDocuments", page, pageSize, status, categoryId, documentTypeId, keyword, folderId);
     }
 
-    public async Task<IActionResult> ForApproval(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    public async Task<IActionResult> ForApproval(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
     {
         var userId = GetUserId();
         if (!userId.HasValue) return RedirectToAction("Login", "Account");
 
         // Все документы, находящиеся на согласовании
         var documents = await _mediator.Send(new GetDocumentsForApprovalQuery { UserId = userId.Value, OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
-        return await BuildFilteredView(documents, "ForApproval", page, pageSize, status ?? DocumentStatus.PendingApproval, categoryId, documentTypeId, keyword);
+        return await BuildFilteredView(documents, "ForApproval", page, pageSize, status ?? DocumentStatus.PendingApproval, categoryId, documentTypeId, keyword, folderId);
     }
 
-    public async Task<IActionResult> Trash(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    public async Task<IActionResult> Trash(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
     {
         var documents = await _mediator.Send(new GetDeletedDocumentsQuery { OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
-        return await BuildFilteredView(documents, "Trash", page, pageSize, status, categoryId, documentTypeId, keyword);
+        return await BuildFilteredView(documents, "Trash", page, pageSize, status, categoryId, documentTypeId, keyword, folderId);
     }
 
     /// <summary>Фильтрация и пагинация списка документов для общего представления Index</summary>
     private async Task<IActionResult> BuildFilteredView(
         List<DocumentDto> documents, string listAction, int page, int pageSize,
-        DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword)
+        DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword,
+        Guid? folderId = null)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
@@ -85,6 +87,8 @@ public class DocumentController : Controller
             filtered = filtered.Where(d => d.CategoryId == categoryId.Value);
         if (documentTypeId.HasValue)
             filtered = filtered.Where(d => d.DocumentTypeId == documentTypeId.Value);
+        if (folderId.HasValue)
+            filtered = filtered.Where(d => d.FolderId == folderId.Value);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var kw = keyword.Trim();
@@ -102,8 +106,8 @@ public class DocumentController : Controller
         return View("Index", result);
     }
 
-    /// <summary>Заполнение ViewBag для фильтров (справочники + текущие значения)</summary>
-    private async Task SetupFilterViewBag(string listAction, DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword)
+    /// <summary>Заполнение ViewBag для фильтров (справочники + текущие значения + дерево папок)</summary>
+    private async Task SetupFilterViewBag(string listAction, DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword, Guid? folderId = null)
     {
         ViewBag.DocumentTypes = await _mediator.Send(new GetAllDocumentTypesQuery());
         ViewBag.Categories = await _mediator.Send(new GetAllCategoriesQuery());
@@ -112,6 +116,26 @@ public class DocumentController : Controller
         ViewBag.CurrentDocumentTypeId = documentTypeId;
         ViewBag.CurrentKeyword = keyword;
         ViewBag.ListAction = listAction;
+        ViewBag.CurrentFolderId = folderId;
+
+        var folderTree = await _mediator.Send(new GetFolderTreeQuery
+        {
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext)
+        });
+        ViewBag.FolderTree = folderTree;
+        ViewBag.FolderOptions = FlattenFolders(folderTree);
+    }
+
+    /// <summary>Плоский список папок с уровнями вложенности (для select)</summary>
+    private static List<FolderOptionDto> FlattenFolders(List<FolderDto> folders, int level = 0)
+    {
+        var options = new List<FolderOptionDto>();
+        foreach (var folder in folders)
+        {
+            options.Add(new FolderOptionDto { Id = folder.Id, Name = folder.Name, Level = level });
+            options.AddRange(FlattenFolders(folder.Children, level + 1));
+        }
+        return options;
     }
 
     public async Task<IActionResult> Details(Guid id)
@@ -195,10 +219,11 @@ public class DocumentController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(Guid? folderId = null)
     {
         ViewBag.DocumentTypes = await _mediator.Send(new GetAllDocumentTypesQuery());
         ViewBag.Categories = await _mediator.Send(new GetAllCategoriesQuery());
+        ViewBag.FolderId = folderId;
         return View();
     }
 
@@ -230,6 +255,7 @@ public class DocumentController : Controller
             Title = model.Title,
             Description = model.Description,
             OrganizationId = Helpers.OrganizationContext.Get(HttpContext),
+            FolderId = model.FolderId,
             CategoryId = model.CategoryId,
             DocumentTypeId = model.DocumentTypeId,
             ValidFrom = model.ValidFrom,

@@ -233,6 +233,86 @@ function toggleAccessColumn() {
     applyAccessColumn(!show);
 }
 
+// ---------- Дерево папок (каталоги) ----------
+function getExpandedFolders() {
+    try {
+        return JSON.parse(localStorage.getItem('expandedFolders') || '[]');
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveFolderState(id, expanded) {
+    var list = getExpandedFolders().filter(function (x) { return x !== id; });
+    if (expanded) list.push(id);
+    localStorage.setItem('expandedFolders', JSON.stringify(list));
+}
+
+function setFolderExpanded(id, expanded) {
+    var node = document.querySelector('.folder-node[data-folder-id="' + id + '"]');
+    if (!node) return;
+    var children = node.querySelector(':scope > .folder-children');
+    var icon = node.querySelector(':scope > .folder-row .folder-toggle i');
+    if (children) children.style.display = expanded ? 'block' : 'none';
+    if (icon) icon.className = expanded ? 'bi bi-caret-down-fill' : 'bi bi-caret-right-fill';
+}
+
+function toggleFolder(id) {
+    var node = document.querySelector('.folder-node[data-folder-id="' + id + '"]');
+    if (!node) return;
+    var children = node.querySelector(':scope > .folder-children');
+    if (!children) return;
+    var expanded = children.style.display === 'none';
+    setFolderExpanded(id, expanded);
+    saveFolderState(id, expanded);
+}
+
+function applyFolderState() {
+    var expanded = getExpandedFolders();
+    document.querySelectorAll('.folder-node[data-folder-id]').forEach(function (node) {
+        var id = node.getAttribute('data-folder-id');
+        setFolderExpanded(id, expanded.indexOf(id) !== -1);
+    });
+}
+
+function openCreateFolder(parentId) {
+    var select = document.getElementById('folder-parent-select');
+    if (select) select.value = parentId || '';
+    var input = document.getElementById('folder-name-input');
+    if (input) input.value = '';
+    var modalEl = document.getElementById('createFolderModal');
+    if (modalEl && window.bootstrap) new bootstrap.Modal(modalEl).show();
+}
+
+function renameFolder(id, name) {
+    var newName = window.prompt('Название папки:', name);
+    if (newName === null) return;
+    newName = newName.trim();
+    if (!newName) return;
+    document.getElementById('folder-rename-id').value = id;
+    document.getElementById('folder-rename-name').value = newName;
+    document.getElementById('folder-rename-form').submit();
+}
+
+function deleteFolder(id) {
+    if (!window.confirm('Удалить папку? Документы и подпапки переместятся в родительскую папку.')) return;
+    document.getElementById('folder-delete-id').value = id;
+    document.getElementById('folder-delete-form').submit();
+}
+
+function toggleAllDocs(cb) {
+    document.querySelectorAll('.doc-check').forEach(function (c) {
+        c.checked = cb.checked;
+    });
+    updateMoveBar();
+}
+
+function updateMoveBar() {
+    var count = document.querySelectorAll('.doc-check:checked').length;
+    var label = document.getElementById('move-count');
+    if (label) label.textContent = count > 0 ? 'выбрано: ' + count : 'не выбрано';
+}
+
 // Инициализация
 document.addEventListener('DOMContentLoaded', function() {
     initTheme();
@@ -240,6 +320,8 @@ document.addEventListener('DOMContentLoaded', function() {
     initDatePickers();
     initSearchAutocomplete();
     applyAccessColumn(localStorage.getItem('showAccessColumns') !== 'false');
+    applyFolderState();
+    updateMoveBar();
     // Автоскрытие ошибок из query string
     var errContainer = document.getElementById('error-toast-container');
     if (errContainer) {

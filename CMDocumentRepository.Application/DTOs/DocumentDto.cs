@@ -30,6 +30,8 @@ public record DocumentDto
     public bool IsDeleted { get; init; }
     public DateTime? DeletedAt { get; init; }
     public string? FileName { get; init; }
+    /// <summary>Папка документа; null — документ в корне</summary>
+    public Guid? FolderId { get; init; }
     /// <summary>Пользователи с выданными правами на документ (колонка «Доступы»)</summary>
     public List<DocumentPermissionDto> Permissions { get; set; } = new();
 }
@@ -39,6 +41,7 @@ public record CreateDocumentDto
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
     public Guid? OrganizationId { get; init; }
+    public Guid? FolderId { get; init; }
     public Guid CategoryId { get; init; }
     public Guid DocumentTypeId { get; init; }
     public DateTime? ValidFrom { get; init; }

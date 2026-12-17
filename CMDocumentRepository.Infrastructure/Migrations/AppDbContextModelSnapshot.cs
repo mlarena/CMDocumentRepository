@@ -18,7 +18,7 @@ namespace CMDocumentRepository.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -261,6 +261,9 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Property<long>("FileSize")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("FolderId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -310,6 +313,8 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("DocumentTypeId");
+
+                    b.HasIndex("FolderId");
 
                     b.HasIndex("OrganizationId");
 
@@ -448,6 +453,38 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("DocumentVersions");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Folder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("Folders");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Organization", b =>
@@ -807,6 +844,11 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Folder", "Folder")
+                        .WithMany("Documents")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CMDocumentRepository.Domain.Entities.Organization", "Organization")
                         .WithMany("Documents")
                         .HasForeignKey("OrganizationId")
@@ -817,6 +859,8 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Creator");
 
                     b.Navigation("DocumentType");
+
+                    b.Navigation("Folder");
 
                     b.Navigation("Organization");
                 });
@@ -857,6 +901,23 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Creator");
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Folder", b =>
+                {
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Folder", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Product", b =>
@@ -912,6 +973,13 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Permissions");
 
                     b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Folder", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Organization", b =>
