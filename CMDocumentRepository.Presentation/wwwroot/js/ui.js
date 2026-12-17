@@ -1,0 +1,203 @@
+// Горячие клавиши
+document.addEventListener('keydown', function(e) {
+    // Ctrl+S - сохранить форму
+    if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        const form = document.querySelector('form[method="post"]');
+        if (form) form.submit();
+    }
+    // Ctrl+F - фокус на поиск
+    if (e.ctrlKey && e.key === 'f') {
+        e.preventDefault();
+        const search = document.querySelector('input[name="keyword"]');
+        if (search) search.focus();
+    }
+});
+
+// Toast уведомления
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container') || createToastContainer();
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} alert-dismissible fade show`;
+    toast.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
+}
+
+function createToastContainer() {
+    const container = document.createElement('div');
+    container.id = 'toast-container';
+    container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;max-width:350px;';
+    document.body.appendChild(container);
+    return container;
+}
+
+// Массовый выбор
+function toggleAll(source) {
+    const checkboxes = document.querySelectorAll('.select-item');
+    checkboxes.forEach(cb => cb.checked = source.checked);
+}
+
+function getSelectedIds() {
+    return Array.from(document.querySelectorAll('.select-item:checked')).map(cb => cb.value);
+}
+
+// Модальное окно подтверждения (замена confirm())
+function showConfirm(title, message, onConfirm) {
+    const modalEl = document.getElementById('confirmModal');
+    if (!modalEl || typeof bootstrap === 'undefined') {
+        if (window.confirm(message)) onConfirm();
+        return;
+    }
+    document.getElementById('confirmModalTitle').textContent = title || 'Подтверждение';
+    document.getElementById('confirmModalMessage').textContent = message || '';
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const okBtn = document.getElementById('confirmModalOk');
+    const newOk = okBtn.cloneNode(true);
+    okBtn.parentNode.replaceChild(newOk, okBtn);
+    newOk.addEventListener('click', function () {
+        modal.hide();
+        onConfirm();
+    });
+    modal.show();
+}
+
+// Делегирование: кнопки с data-confirm="Сообщение" вместо onclick="return confirm(...)"
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-confirm]');
+    if (!btn) return;
+    e.preventDefault();
+    const message = btn.getAttribute('data-confirm');
+    showConfirm('Подтверждение', message, function () {
+        const form = btn.closest('form');
+        if (form) form.submit();
+    });
+});
+
+// ========================================
+// Flatpickr: единая русская локаль для всех контролов даты/времени
+// ========================================
+function initDatePickers() {
+    if (typeof flatpickr === 'undefined') return;
+    const config = {
+        locale: 'ru',
+        enableTime: true,
+        time_24hr: true,
+        dateFormat: 'Y-m-d H:i',
+        altInput: true,
+        altFormat: 'd.m.Y H:i',
+        allowInput: true,
+        disableMobile: true
+    };
+    // Поля с датой и временем (input.date-datetime)
+    document.querySelectorAll('input.date-datetime').forEach(function (el) {
+        flatpickr(el, config);
+    });
+    // Поля только с датой (input.date-date)
+    document.querySelectorAll('input.date-date').forEach(function (el) {
+        flatpickr(el, Object.assign({}, config, {
+            enableTime: false,
+            dateFormat: 'Y-m-d',
+            altFormat: 'd.m.Y'
+        }));
+    });
+}
+
+// ========================================
+// Автокомплит по названию документа (>2 символов, последние 10)
+// Работает для всех input с data-autocomplete-url (Search, Document/Index, MyDocuments и т.д.)
+// ========================================
+function initSearchAutocomplete() {
+    var inputs = document.querySelectorAll('input[data-autocomplete-url]');
+    if (!inputs.length) return;
+
+    inputs.forEach(function (input) {
+        var url = input.getAttribute('data-autocomplete-url');
+        if (!url) return;
+
+        // Контейнер подсказок создаётся динамически рядом с полем
+        var wrap = input.closest('.autocomplete-wrap') || input.parentElement;
+        wrap.classList.add('position-relative');
+        var box = document.createElement('div');
+        box.className = 'list-group position-absolute w-100 d-none autocomplete-list';
+        box.style.top = '100%';
+        box.style.zIndex = '1050';
+        wrap.appendChild(box);
+
+        var timer = null;
+
+        function hideBox() {
+            box.innerHTML = '';
+            box.classList.add('d-none');
+        }
+
+        function renderList(list) {
+            box.innerHTML = '';
+            list.forEach(function (d) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'list-group-item list-group-item-action small';
+                var strong = document.createElement('strong');
+                strong.textContent = d.title;
+                btn.appendChild(strong);
+                var span = document.createElement('span');
+                span.className = 'text-muted ms-2 small';
+                span.textContent = d.number || '';
+                btn.appendChild(span);
+                // Не даём полю потерять фокус при клике на подсказку,
+                // иначе onchange отправит форму до выбора значения
+                btn.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                });
+                btn.addEventListener('click', function () {
+                    input.value = d.title;
+                    hideBox();
+                    input.focus();
+                });
+                box.appendChild(btn);
+            });
+            box.classList.toggle('d-none', list.length === 0);
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            var term = input.value.trim();
+            if (term.length < 3) {
+                hideBox();
+                return;
+            }
+            timer = setTimeout(function () {
+                fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'term=' + encodeURIComponent(term))
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (data) { renderList(Array.isArray(data) ? data.slice(0, 10) : []); })
+                    .catch(function () { hideBox(); });
+            }, 300);
+        });
+
+        // Скрытие по клику вне списка и по Escape
+        document.addEventListener('click', function (e) {
+            if (!box.contains(e.target) && e.target !== input) hideBox();
+        });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') hideBox();
+        });
+    });
+}
+
+// Переключатель колонки «Доступы» в таблицах результатов (по умолчанию отображается)
+function applyAccessColumn(show) {
+    document.querySelectorAll('.documents-table').forEach(function (t) {
+        t.classList.toggle('hide-access-col', !show);
+    });
+    document.querySelectorAll('.toggle-access-btn').forEach(function (b) {
+        b.innerHTML = show
+            ? '<i class="bi bi-eye-slash"></i> Скрыть доступы'
+            : '<i class="bi bi-eye"></i> Показать доступы';
+    });
+}
+
+function toggleAccessColumn() {
+    var show = localStorage.getItem('showAccessColumns') !== 'false';
+    localStorage.setItem('showAccessColumns', show ? 'false' : 'true');
+    applyAccessColumn(!show);
+}

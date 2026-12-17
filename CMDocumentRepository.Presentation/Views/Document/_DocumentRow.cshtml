@@ -7,7 +7,7 @@
     <td>
         <span class="explorer-indent" style="width:@(Model.Level * 24)px"></span>
         <i class="bi bi-file-earmark-text"></i>
-        <a asp-action="Details" asp-route-id="@doc.Id">@doc.Title</a>
+        <a asp-action="Details" asp-route-id="@doc.Id" draggable="false">@doc.Title</a>
     </td>
     <td><code>@doc.DocumentNumber</code></td>
     <td>@doc.DocumentTypeName</td>

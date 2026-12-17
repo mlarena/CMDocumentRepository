@@ -334,7 +334,8 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
                 FileExtension = doc.FileExtension,
-                FileName = doc.FileName
+                FileName = doc.FileName,
+                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
@@ -391,7 +392,8 @@ public class GetDocumentByNumberQueryHandler : IRequestHandler<GetDocumentByNumb
             ValidUntil = doc.ValidUntil,
             FilePath = doc.FilePath,
             FileSize = doc.FileSize,
-            FileExtension = doc.FileExtension
+            FileExtension = doc.FileExtension,
+            IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
         };
     }
 }
@@ -521,7 +523,8 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
                 ValidUntil = doc.ValidUntil,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
-                FileExtension = doc.FileExtension
+                FileExtension = doc.FileExtension,
+                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
@@ -593,7 +596,8 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
                 ValidUntil = doc.ValidUntil,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
-                FileExtension = doc.FileExtension
+                FileExtension = doc.FileExtension,
+                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
@@ -639,7 +643,7 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
             Status = doc.Status,
             CreatedAt = doc.CreatedAt,
             DeletedAt = doc.DeletedAt,
-            IsDeleted = true
+            IsDeleted = true, FolderId = doc.FolderId
         }).ToList();
 
         // Колонка «Доступы»: пользователи с выданными правами
