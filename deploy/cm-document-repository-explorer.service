@@ -12,7 +12,8 @@ ExecStart=/opt/cm-document-repository/CMDocumentRepository.Presentation
 Restart=always
 RestartSec=5
 Environment=ASPNETCORE_ENVIRONMENT=Production
-Environment=ASPNETCORE_URLS=http://localhost:5000
+# __APP_PORT__ is replaced with APP_PORT from deploy.conf at install time (01-install-app.sh)
+Environment=ASPNETCORE_URLS=http://localhost:__APP_PORT__
 Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
 Environment=DOTNET_gcServer=1
 SyslogIdentifier=cm-document-repository

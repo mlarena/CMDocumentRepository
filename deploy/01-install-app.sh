@@ -93,7 +93,8 @@ cp "$UNIT_SRC" "$UNIT_DST"
 # Rewrite paths and user inside the unit to match deploy.conf
 sed -i "s#/opt/cm-document-repository#${APP_DIR}#g" "$UNIT_DST"
 sed -i "s#^User=cmapp#User=${APP_USER}#; s#^Group=cmapp#Group=${APP_GROUP}#; s#^ExecStart=${APP_DIR}/#ExecStart=${APP_DIR}/#" "$UNIT_DST"
-sed -i "s#Environment=ASPNETCORE_URLS=http://localhost:5000#Environment=ASPNETCORE_URLS=http://localhost:${APP_PORT}#" "$UNIT_DST"
+# Port for ASPNETCORE_URLS is taken from deploy.conf (APP_PORT)
+sed -i "s#__APP_PORT__#${APP_PORT}#g" "$UNIT_DST"
 systemctl daemon-reload
 systemctl enable "$SERVICE_NAME"
 
