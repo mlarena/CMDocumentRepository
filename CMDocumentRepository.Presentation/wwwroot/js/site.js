@@ -319,9 +319,24 @@ function updateMoveBar() {
 }
 
 // ---------- Drag-and-drop: перемещение документов между папками ----------
+// Перетаскиваемые id храним в переменной: dataTransfer ненадёжен, т.к. при
+// перетаскивании за ссылку браузер перезаписывает его дефолтными данными ссылки
+var draggedDocIds = [];
+
 function initExplorerDnd() {
     var table = document.querySelector('.explorer-table');
     if (!table) return;
+
+    // Логирование массового перемещения через панель (select + «Переместить выбранные»)
+    var moveForm = document.getElementById('move-form');
+    if (moveForm) {
+        moveForm.addEventListener('submit', function () {
+            var sel = moveForm.querySelector('select[name="targetFolderId"]');
+            var checked = document.querySelectorAll('.doc-check:checked').length;
+            var targetName = (sel && sel.value) ? sel.options[sel.selectedIndex].textContent.trim() : '(корень)';
+            console.log('[Move] форма: ' + checked + ' документ(ов) -> папка "' + targetName + '"');
+        });
+    }
 
     table.addEventListener('dragstart', function (e) {
         var row = e.target.closest ? e.target.closest('.explorer-doc-row') : null;
@@ -329,15 +344,19 @@ function initExplorerDnd() {
         var id = row.getAttribute('data-doc-id');
         // Если документ входит в выделение — перетаскиваем все выбранные
         var checked = Array.prototype.map.call(document.querySelectorAll('.doc-check:checked'), function (c) { return c.value; });
-        var ids = (checked.indexOf(id) !== -1 && checked.length > 1) ? checked : [id];
-        e.dataTransfer.setData('text/plain', ids.join(','));
+        var ids = (checked.indexOf(id) !== -1 && checked.length > 1) ? checked.slice() : [id];
+        draggedDocIds = ids;
+        try { e.dataTransfer.setData('text/plain', ids.join(',')); } catch (ex) { /* данные могут быть перезаписаны браузером */ }
         e.dataTransfer.effectAllowed = 'move';
         row.classList.add('dragging');
+        console.log('[DnD] dragstart: перетаскиваем документ(ы) [' + ids.join(', ') + ']');
     });
 
     table.addEventListener('dragend', function (e) {
         var row = e.target.closest ? e.target.closest('.explorer-doc-row') : null;
         if (row) row.classList.remove('dragging');
+        table.querySelectorAll('.drag-over').forEach(function (r) { r.classList.remove('drag-over'); });
+        draggedDocIds = [];
     });
 
     table.addEventListener('dragover', function (e) {
@@ -345,7 +364,10 @@ function initExplorerDnd() {
         if (!row) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
-        row.classList.add('drag-over');
+        if (!row.classList.contains('drag-over')) {
+            row.classList.add('drag-over');
+            console.log('[DnD] цель: папка "' + folderRowName(row) + '"');
+        }
     });
 
     table.addEventListener('dragleave', function (e) {
@@ -358,10 +380,23 @@ function initExplorerDnd() {
         if (!row) return;
         e.preventDefault();
         row.classList.remove('drag-over');
-        var ids = (e.dataTransfer.getData('text/plain') || '').split(',').filter(Boolean);
-        if (!ids.length) return;
-        moveDocumentsTo(ids, row.getAttribute('data-folder-id'));
+        // Id берём из переменной (dataTransfer может быть перезаписан при перетаскивании за ссылку)
+        var ids = draggedDocIds.length
+            ? draggedDocIds.slice()
+            : (e.dataTransfer.getData('text/plain') || '').split(',').filter(Boolean);
+        if (!ids.length) {
+            console.warn('[DnD] drop: не удалось определить документы для перемещения');
+            return;
+        }
+        var targetFolderId = row.getAttribute('data-folder-id');
+        console.log('[DnD] drop: ' + ids.length + ' документ(ов) [' + ids.join(', ') + '] -> папка "' + folderRowName(row) + '" (' + targetFolderId + ')');
+        moveDocumentsTo(ids, targetFolderId);
     });
+}
+
+function folderRowName(row) {
+    var link = row.querySelector('.folder-link');
+    return link ? link.textContent.trim() : row.getAttribute('data-folder-id');
 }
 
 // Перемещение документов в папку (AJAX): POST + перезагрузка дерева
@@ -373,6 +408,7 @@ function moveDocumentsTo(ids, targetFolderId) {
     form.append('returnUrl', window.location.pathname + window.location.search);
     if (tokenInput) form.append('__RequestVerificationToken', tokenInput.value);
 
+    console.log('[Move] отправка: документы=[' + ids.join(', ') + '], targetFolderId=' + (targetFolderId || '(корень)'));
     fetch('/Folder/MoveDocuments', {
         method: 'POST',
         body: form,
@@ -380,6 +416,7 @@ function moveDocumentsTo(ids, targetFolderId) {
     })
         .then(function (r) { return r.json(); })
         .then(function (data) {
+            console.log('[Move] ответ сервера:', JSON.stringify(data));
             if (data && data.ok) {
                 showToast('Перемещено документов: ' + data.moved);
                 setTimeout(function () { window.location.reload(); }, 500);
@@ -387,7 +424,10 @@ function moveDocumentsTo(ids, targetFolderId) {
                 showToast((data && data.message) || 'Не удалось переместить документы');
             }
         })
-        .catch(function () { window.location.reload(); });
+        .catch(function (err) {
+            console.error('[Move] ошибка перемещения:', err);
+            window.location.reload();
+        });
 }
 
 // Инициализация
