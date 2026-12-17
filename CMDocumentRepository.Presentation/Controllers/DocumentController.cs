@@ -9,9 +9,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
+using CMDocumentRepository.Presentation.Filters;
+
 namespace CMDocumentRepository.Presentation.Controllers;
 
 [Authorize]
+[RequireOrganization]
 public class DocumentController : Controller
 {
     private readonly IMediator _mediator;

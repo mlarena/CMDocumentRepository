@@ -139,6 +139,45 @@ body {
   display: none;
 }
 
+/* ---------- 6.1 Компактные формы и таблицы (базовый размер) ---------- */
+.form-label {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.form-control,
+.form-select {
+  padding: 0.3rem 0.55rem;
+}
+
+textarea.form-control {
+  padding: 0.35rem 0.55rem;
+}
+
+.input-group-text {
+  padding: 0.3rem 0.55rem;
+}
+
+.card-body {
+  padding: 0.85rem 1rem;
+}
+
+.card-header {
+  padding: 0.5rem 1rem;
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.35rem 0.55rem;
+}
+
+.form-check {
+  margin-bottom: 0.25rem;
+}
+
+.form-text {
+  font-size: 0.78rem;
+}
+
 .badge-status {
   font-size: 0.75rem;
 }

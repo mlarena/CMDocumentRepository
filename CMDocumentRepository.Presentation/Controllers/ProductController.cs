@@ -5,12 +5,15 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using CMDocumentRepository.Presentation.Filters;
+
 namespace CMDocumentRepository.Presentation.Controllers;
 
 /// <summary>
 /// Справочник изготавливаемых изделий
 /// </summary>
 [Authorize]
+[RequireOrganization]
 public class ProductController : Controller
 {
     private readonly IMediator _mediator;

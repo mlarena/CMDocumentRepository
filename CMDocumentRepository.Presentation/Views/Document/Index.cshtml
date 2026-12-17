@@ -188,7 +188,7 @@
                                     if (p.CanEdit) rights.Add("изменение");
                                     if (p.CanApprove) rights.Add("согласование");
                                     if (p.CanDelete) rights.Add("удаление");
-                                    <span class="badge bg-secondary me-1" title="@string.Join(", ", rights)">@p.UserName</span>
+                                    <div><span class="badge bg-secondary" title="@string.Join(", ", rights)">@p.UserName</span></div>
                                 }
                             }
                             else

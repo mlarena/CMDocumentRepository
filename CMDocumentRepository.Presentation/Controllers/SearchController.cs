@@ -4,9 +4,12 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using CMDocumentRepository.Presentation.Filters;
+
 namespace CMDocumentRepository.Presentation.Controllers;
 
 [Authorize]
+[RequireOrganization]
 public class SearchController : Controller
 {
     private readonly IMediator _mediator;
