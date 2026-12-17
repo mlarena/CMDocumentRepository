@@ -1,0 +1,18 @@
+server {
+    listen __NGINX_PORT__;
+    server_name __NGINX_SERVER_NAME__;
+
+    client_max_body_size 100M;
+
+    location / {
+        proxy_pass http://127.0.0.1:__APP_PORT__;
+        # $http_host (unlike $host) keeps the port, so redirects generated
+        # by the application stay on the public port instead of port 80
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300;
+    }
+}

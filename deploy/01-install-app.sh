@@ -117,30 +117,50 @@ sleep 3
 
 # Optional nginx reverse proxy
 if [ "${ENABLE_NGINX:-no}" = "yes" ]; then
-    echo "==> Configuring nginx reverse proxy..."
+    # NGINX_PORT is the PUBLIC port nginx listens on (from deploy.conf).
+    # It may be any custom port, but it must differ from the internal
+    # application port APP_PORT.
+    : "${NGINX_PORT:=80}"
+    if [ "$NGINX_PORT" = "$APP_PORT" ]; then
+        echo "ERROR: NGINX_PORT (${NGINX_PORT}) must differ from APP_PORT (${APP_PORT})"
+        exit 1
+    fi
+    echo "==> Configuring nginx reverse proxy (public port ${NGINX_PORT})..."
     apt-get install -y nginx
     NGINX_CONF="/etc/nginx/sites-available/${APP_NAME}"
-    cat > "$NGINX_CONF" <<EOF
-server {
-    listen ${NGINX_PORT};
-    server_name ${NGINX_SERVER_NAME};
-
-    client_max_body_size 100M;
-
-    location / {
-        proxy_pass http://127.0.0.1:${APP_PORT};
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_read_timeout 300;
-    }
-}
-EOF
+    # The site is generated from a template file: nginx variables ($http_host
+    # etc.) stay untouched there, only __PLACEHOLDER__ tokens are substituted
+    NGINX_TEMPLATE="${SCRIPT_DIR}/cm-document-repository.nginx"
+    if [ ! -f "$NGINX_TEMPLATE" ]; then
+        echo "ERROR: nginx site template not found: ${NGINX_TEMPLATE}"
+        exit 1
+    fi
+    sed -e "s|__NGINX_PORT__|${NGINX_PORT}|g" \
+        -e "s|__APP_PORT__|${APP_PORT}|g" \
+        -e "s|__NGINX_SERVER_NAME__|${NGINX_SERVER_NAME}|g" \
+        "$NGINX_TEMPLATE" > "$NGINX_CONF"
     ln -sf "$NGINX_CONF" "/etc/nginx/sites-enabled/${APP_NAME}"
-    rm -f /etc/nginx/sites-enabled/default
+    # The default nginx site conflicts only when it listens on the same port
+    if [ "$NGINX_PORT" = "80" ] && [ -e /etc/nginx/sites-enabled/default ]; then
+        rm -f /etc/nginx/sites-enabled/default
+        echo "    removed default nginx site (both would listen on port 80)"
+    fi
     nginx -t && systemctl reload nginx
+    # Custom ports are often closed by the firewall - open the port if ufw is active
+    if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+        ufw allow "${NGINX_PORT}/tcp" >/dev/null 2>&1 || true
+        echo "    ufw: allowed ${NGINX_PORT}/tcp"
+    fi
     echo "    nginx site: ${NGINX_CONF}"
+    echo "    nginx listens on port ${NGINX_PORT}, proxies to 127.0.0.1:${APP_PORT}"
+    # Verify that nginx actually accepts connections on the public port
+    if curl -fsS "http://localhost:${NGINX_PORT}/" -o /dev/null; then
+        echo "    OK: nginx responds on port ${NGINX_PORT}"
+    else
+        echo "    WARNING: nginx does not respond on port ${NGINX_PORT} yet"
+        echo "      listening sockets: ss -tlnp | grep nginx"
+        echo "      firewall check   : ufw status / iptables -L -n"
+    fi
 fi
 
 echo ""

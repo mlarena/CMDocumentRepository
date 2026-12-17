@@ -1,7 +1,7 @@
 dotnet run --project CMDocumentRepository.Presentation\CMDocumentRepository.Presentation.csproj
 
-scp "C:\dev\CMDocumentRepository\Release\CMDocumentRepositoryInstall.zip" devuser@192.168.192.147:/tmp
-scp "C:\dev\CMDocumentRepository\Release\CMDocumentRepositoryInstall.zip" debusr@192.168.3.74 :/tmp
+scp "C:\dev\CMDocumentRepository\script\cm-document-repository.zip" devuser@192.168.235.144:/tmp
+scp "C:\dev\CMDocumentRepository\script\cm-document-repository.zip" user@192.168.3.235:/tmp
 
  
 psql -U postgres -h localhost -d postgres
