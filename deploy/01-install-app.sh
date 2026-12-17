@@ -71,6 +71,17 @@ mkdir -p "$APP_DIR"
 unzip -o -q "$APP_ZIP" -d "$APP_DIR"
 mkdir -p "$APP_DIR/uploads" "$APP_DIR/logs"
 
+# Detect the application binary (the only file without extension in APP_DIR;
+# the assembly name may differ from the project name) and make it executable.
+# Zip archives do not carry unix permissions, so +x is set explicitly.
+APP_EXE="$(find "$APP_DIR" -maxdepth 1 -type f ! -name '*.json' ! -name '*.bak' ! -name '*.log' | head -n 1)"
+if [ -z "$APP_EXE" ]; then
+    echo "ERROR: application binary not found in ${APP_DIR}"
+    exit 1
+fi
+chmod +x "$APP_EXE"
+echo "    binary: ${APP_EXE}"
+
 echo "==> [5/7] Writing connection string..."
 APPSETTINGS="${APP_DIR}/appsettings.json"
 if [ -f "$APPSETTINGS" ]; then
@@ -95,6 +106,8 @@ sed -i "s#/opt/cm-document-repository#${APP_DIR}#g" "$UNIT_DST"
 sed -i "s#^User=cmapp#User=${APP_USER}#; s#^Group=cmapp#Group=${APP_GROUP}#; s#^ExecStart=${APP_DIR}/#ExecStart=${APP_DIR}/#" "$UNIT_DST"
 # Port for ASPNETCORE_URLS is taken from deploy.conf (APP_PORT)
 sed -i "s#__APP_PORT__#${APP_PORT}#g" "$UNIT_DST"
+# Real application binary path (detected above)
+sed -i "s#__APP_EXE__#${APP_EXE}#g" "$UNIT_DST"
 systemctl daemon-reload
 systemctl enable "$SERVICE_NAME"
 
@@ -109,7 +122,7 @@ if [ "${ENABLE_NGINX:-no}" = "yes" ]; then
     NGINX_CONF="/etc/nginx/sites-available/${APP_NAME}"
     cat > "$NGINX_CONF" <<EOF
 server {
-    listen 80;
+    listen ${NGINX_PORT};
     server_name ${NGINX_SERVER_NAME};
 
     client_max_body_size 100M;

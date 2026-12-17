@@ -56,6 +56,19 @@ sudo bash deploy/20-update-app.sh
 восстановит конфигурацию и загруженные файлы, перезапустит сервис и проверит
 работоспособность. Миграции БД применяются автоматически.
 
+## Удаление
+
+```bash
+sudo bash deploy/30-uninstall-app.sh                 # база и файлы сохраняются
+sudo bash deploy/30-uninstall-app.sh --purge-uploads # удалить и загруженные файлы
+sudo bash deploy/30-uninstall-app.sh --purge-db      # удалить базу и роль PostgreSQL
+sudo bash deploy/30-uninstall-app.sh --yes           # без подтверждения
+```
+
+Скрипт остановит и удалит systemd-сервис, уберёт сайт nginx (если настраивался)
+и удалит каталог приложения. Загруженные документы по умолчанию сохраняются
+в `/var/backups/cm-document-repository-uploads/` для возможной переустановки.
+
 ## Полезные команды
 
 ```bash
@@ -68,6 +81,6 @@ systemctl restart cm-document-repository-explorer  # перезапуск
 
 | Поле | Значение |
 |------|----------|
-| URL | http://<сервер> (порт 80 при включённом nginx) |
+| URL | http://<сервер> (порт `NGINX_PORT` из deploy.conf при включённом nginx) |
 | Логин | su |
 | Пароль | 1234567890 (сменить после первого входа) |

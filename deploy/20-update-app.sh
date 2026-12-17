@@ -54,6 +54,12 @@ unzip -o -q "$APP_ZIP" -d "$APP_DIR"
 [ -f "$BACKUP_DIR/appsettings.json" ] && cp -a "$BACKUP_DIR/appsettings.json" "${APP_DIR}/appsettings.json"
 [ -d "$BACKUP_DIR/uploads" ] && cp -a "$BACKUP_DIR/uploads/." "${APP_DIR}/uploads/"
 
+# Zip does not carry unix permissions - make the binary executable again
+APP_EXE="$(find "$APP_DIR" -maxdepth 1 -type f ! -name '*.json' ! -name '*.bak' ! -name '*.log' | head -n 1)"
+if [ -n "$APP_EXE" ]; then
+    chmod +x "$APP_EXE"
+fi
+
 # Keep the connection string from deploy.conf in sync
 APPSETTINGS="${APP_DIR}/appsettings.json"
 if [ -f "$APPSETTINGS" ]; then

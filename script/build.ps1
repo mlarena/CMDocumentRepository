@@ -193,7 +193,7 @@ $appSizeMB    = [math]::Round((Get-Item $ZipFile).Length / 1MB, 2)
 $bundleSizeMB = [math]::Round((Get-Item $BundleFile).Length / 1MB, 2)
 $appSha       = (Get-FileHash -LiteralPath $ZipFile -Algorithm SHA256).Hash
 $bundleSha    = (Get-FileHash -LiteralPath $BundleFile -Algorithm SHA256).Hash
-$exeName      = if ($Runtime -like "win-*") { "CMDocumentRepository.Presentation.exe" } else { "CMDocumentRepository.Presentation" }
+$exeName      = if ($Runtime -like "win-*") { "CMDocumentRepository.exe" } else { "CMDocumentRepository" }
 $exePath      = Join-Path $OutputDir $exeName
 
 Write-Host "============================================================" -ForegroundColor Cyan

@@ -8,7 +8,9 @@ Type=simple
 User=cmapp
 Group=cmapp
 WorkingDirectory=/opt/cm-document-repository
-ExecStart=/opt/cm-document-repository/CMDocumentRepository.Presentation
+# __APP_EXE__ is replaced with the real application binary path at install
+# time (01-install-app.sh detects it in APP_DIR)
+ExecStart=__APP_EXE__
 Restart=always
 RestartSec=5
 Environment=ASPNETCORE_ENVIRONMENT=Production
