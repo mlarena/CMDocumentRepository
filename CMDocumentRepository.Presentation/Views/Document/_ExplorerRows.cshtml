@@ -27,11 +27,11 @@
     </td>
     <td colspan="9"></td>
 </tr>
-@foreach (var child in Model.Children)
-{
-    @await Html.PartialAsync("_ExplorerRows", child)
-}
 @foreach (var doc in Model.Documents)
 {
     @await Html.PartialAsync("_DocumentRow", (doc, Model.Level + 1, Model.Path))
+}
+@foreach (var child in Model.Children)
+{
+    @await Html.PartialAsync("_ExplorerRows", child)
 }

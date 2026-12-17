@@ -21,7 +21,7 @@ function showToast(message, type = 'success') {
     toast.className = `alert alert-${type} alert-dismissible fade show`;
     toast.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
     container.appendChild(toast);
-    setTimeout(() => toast.remove(), 5000);
+    setTimeout(function () { dismissAlert(toast); }, 10000);
 }
 
 function createToastContainer() {
@@ -30,6 +30,23 @@ function createToastContainer() {
     container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;max-width:350px;';
     document.body.appendChild(container);
     return container;
+}
+
+// Плавное скрытие информационного сообщения (затухание + удаление)
+function dismissAlert(el) {
+    if (!el || el.getAttribute('data-dismissing') === '1') return;
+    el.setAttribute('data-dismissing', '1');
+    el.style.transition = 'opacity 0.6s ease';
+    el.style.opacity = '0';
+    setTimeout(function () { el.remove(); }, 700);
+}
+
+// Автоскрытие временных сообщений через 10 секунд: dismissible-алерты
+// (TempData, toast) и явно помеченные data-auto-dismiss
+function initAutoDismissAlerts() {
+    document.querySelectorAll('.alert.alert-dismissible, .alert[data-auto-dismiss]').forEach(function (el) {
+        setTimeout(function () { dismissAlert(el); }, 10000);
+    });
 }
 
 // Массовый выбор

@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initSize();
     initDatePickers();
     initSearchAutocomplete();
+    initAutoDismissAlerts();
     applyAccessColumn(localStorage.getItem('showAccessColumns') !== 'false');
     applyExplorerState();
     initExplorerDnd();
