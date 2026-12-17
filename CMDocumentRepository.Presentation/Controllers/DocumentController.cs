@@ -28,47 +28,48 @@ public class DocumentController : Controller
         _fileService = fileService;
     }
 
-    public async Task<IActionResult> Index(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
+    public async Task<IActionResult> Index(DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
     {
-        var result = await _mediator.Send(new GetPagedDocumentsQuery
+        return await BuildExplorerView("Index", "All", null, status, categoryId, documentTypeId, keyword);
+    }
+
+    public async Task<IActionResult> MyDocuments(DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    {
+        var userId = GetUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+
+        return await BuildExplorerView("MyDocuments", "My", userId, status, categoryId, documentTypeId, keyword);
+    }
+
+    public async Task<IActionResult> ForApproval(DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    {
+        var userId = GetUserId();
+        if (!userId.HasValue) return RedirectToAction("Login", "Account");
+
+        return await BuildExplorerView("ForApproval", "ForApproval", userId, status ?? DocumentStatus.PendingApproval, categoryId, documentTypeId, keyword);
+    }
+
+    public async Task<IActionResult> Trash(DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null)
+    {
+        return await BuildExplorerView("Trash", "Trash", null, status, categoryId, documentTypeId, keyword);
+    }
+
+    /// <summary>Проводник: дерево папок с документами внутри (документы отображаются сразу в папках)</summary>
+    private async Task<IActionResult> BuildExplorerView(string listAction, string mode, Guid? userId, DocumentStatus? status, Guid? categoryId, Guid? documentTypeId, string? keyword)
+    {
+        var explorer = await _mediator.Send(new GetDocumentExplorerQuery
         {
-            PageNumber = page,
-            PageSize = pageSize,
-            Keyword = keyword,
+            OrganizationId = Helpers.OrganizationContext.Get(HttpContext),
+            UserId = userId,
+            Mode = mode,
             Status = status,
             CategoryId = categoryId,
             DocumentTypeId = documentTypeId,
-            OrganizationId = Helpers.OrganizationContext.Get(HttpContext),
-            FolderId = folderId
+            Keyword = keyword
         });
 
-        await SetupFilterViewBag("Index", status, categoryId, documentTypeId, keyword, folderId);
-        return View(result);
-    }
-
-    public async Task<IActionResult> MyDocuments(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
-    {
-        var userId = GetUserId();
-        if (!userId.HasValue) return RedirectToAction("Login", "Account");
-
-        var documents = await _mediator.Send(new GetMyDocumentsQuery { UserId = userId.Value, OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
-        return await BuildFilteredView(documents, "MyDocuments", page, pageSize, status, categoryId, documentTypeId, keyword, folderId);
-    }
-
-    public async Task<IActionResult> ForApproval(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
-    {
-        var userId = GetUserId();
-        if (!userId.HasValue) return RedirectToAction("Login", "Account");
-
-        // Все документы, находящиеся на согласовании
-        var documents = await _mediator.Send(new GetDocumentsForApprovalQuery { UserId = userId.Value, OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
-        return await BuildFilteredView(documents, "ForApproval", page, pageSize, status ?? DocumentStatus.PendingApproval, categoryId, documentTypeId, keyword, folderId);
-    }
-
-    public async Task<IActionResult> Trash(int page = 1, int pageSize = 10, DocumentStatus? status = null, Guid? categoryId = null, Guid? documentTypeId = null, string? keyword = null, Guid? folderId = null)
-    {
-        var documents = await _mediator.Send(new GetDeletedDocumentsQuery { OrganizationId = Helpers.OrganizationContext.Get(HttpContext) });
-        return await BuildFilteredView(documents, "Trash", page, pageSize, status, categoryId, documentTypeId, keyword, folderId);
+        await SetupFilterViewBag(listAction, status, categoryId, documentTypeId, keyword);
+        return View("Index", explorer);
     }
 
     /// <summary>Фильтрация и пагинация списка документов для общего представления Index</summary>

@@ -77,17 +77,23 @@ public class FolderController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MoveDocuments(List<Guid> documentIds, Guid? targetFolderId, string? returnUrl)
     {
+        var isAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
         try
         {
-            await _mediator.Send(new MoveDocumentsToFolderCommand
+            var moved = await _mediator.Send(new MoveDocumentsToFolderCommand
             {
                 DocumentIds = documentIds ?? new List<Guid>(),
                 TargetFolderId = targetFolderId
             });
+            TempData["Success"] = $"Перемещено документов: {moved}";
+            if (isAjax)
+                return Json(new { ok = true, moved });
         }
         catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
         {
             TempData["Error"] = ex.Message;
+            if (isAjax)
+                return Json(new { ok = false, message = ex.Message });
         }
         return SafeRedirect(returnUrl);
     }

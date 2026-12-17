@@ -225,6 +225,35 @@ textarea.form-control {
   opacity: 1;
 }
 
+/* ---------- 8. Проводник: папки и документы ---------- */
+.explorer-row .folder-actions {
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.explorer-row:hover .folder-actions {
+  opacity: 1;
+}
+
+.explorer-indent {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.explorer-doc-row[draggable="true"] {
+  cursor: grab;
+}
+
+.explorer-doc-row.dragging {
+  opacity: 0.5;
+}
+
+.explorer-folder-row.drag-over {
+  outline: 2px dashed #0d6efd;
+  outline-offset: -2px;
+  background-color: rgba(13, 110, 253, 0.08);
+}
+
 .badge-status {
   font-size: 0.75rem;
 }

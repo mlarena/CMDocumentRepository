@@ -248,30 +248,35 @@ function saveFolderState(id, expanded) {
     localStorage.setItem('expandedFolders', JSON.stringify(list));
 }
 
-function setFolderExpanded(id, expanded) {
-    var node = document.querySelector('.folder-node[data-folder-id="' + id + '"]');
+// ---------- Проводник: раскрытие папок ----------
+function toggleExplorerFolder(folderId) {
+    var node = document.querySelector('.explorer-folder-row[data-folder-id="' + folderId + '"]');
     if (!node) return;
-    var children = node.querySelector(':scope > .folder-children');
-    var icon = node.querySelector(':scope > .folder-row .folder-toggle i');
-    if (children) children.style.display = expanded ? 'block' : 'none';
+    var expanded = node.getAttribute('data-expanded') !== 'true';
+    node.setAttribute('data-expanded', expanded ? 'true' : 'false');
+    var icon = node.querySelector('.folder-toggle i');
     if (icon) icon.className = expanded ? 'bi bi-caret-down-fill' : 'bi bi-caret-right-fill';
+    saveFolderState(folderId, expanded);
+    applyExplorerState();
 }
 
-function toggleFolder(id) {
-    var node = document.querySelector('.folder-node[data-folder-id="' + id + '"]');
-    if (!node) return;
-    var children = node.querySelector(':scope > .folder-children');
-    if (!children) return;
-    var expanded = children.style.display === 'none';
-    setFolderExpanded(id, expanded);
-    saveFolderState(id, expanded);
-}
-
-function applyFolderState() {
+// Видимость строк проводника: строка видна, если раскрыты все её папки-предки
+function applyExplorerState() {
     var expanded = getExpandedFolders();
-    document.querySelectorAll('.folder-node[data-folder-id]').forEach(function (node) {
-        var id = node.getAttribute('data-folder-id');
-        setFolderExpanded(id, expanded.indexOf(id) !== -1);
+    document.querySelectorAll('.explorer-row').forEach(function (row) {
+        var path = row.getAttribute('data-path') || '';
+        if (!path) {
+            row.style.display = '';
+            return;
+        }
+        var segs = path.split('/').filter(Boolean);
+        // строка папки: сама по себе видна, если виден её родитель (все предки пути);
+        // её содержимое (дети с более длинным путём) — только когда папка раскрыта
+        var isFolder = row.classList.contains('explorer-folder-row');
+        var visible = segs.every(function (id) {
+            return isFolder && id === segs[segs.length - 1] ? true : expanded.indexOf(id) !== -1;
+        });
+        row.style.display = visible ? '' : 'none';
     });
 }
 
@@ -313,6 +318,78 @@ function updateMoveBar() {
     if (label) label.textContent = count > 0 ? 'выбрано: ' + count : 'не выбрано';
 }
 
+// ---------- Drag-and-drop: перемещение документов между папками ----------
+function initExplorerDnd() {
+    var table = document.querySelector('.explorer-table');
+    if (!table) return;
+
+    table.addEventListener('dragstart', function (e) {
+        var row = e.target.closest ? e.target.closest('.explorer-doc-row') : null;
+        if (!row) return;
+        var id = row.getAttribute('data-doc-id');
+        // Если документ входит в выделение — перетаскиваем все выбранные
+        var checked = Array.prototype.map.call(document.querySelectorAll('.doc-check:checked'), function (c) { return c.value; });
+        var ids = (checked.indexOf(id) !== -1 && checked.length > 1) ? checked : [id];
+        e.dataTransfer.setData('text/plain', ids.join(','));
+        e.dataTransfer.effectAllowed = 'move';
+        row.classList.add('dragging');
+    });
+
+    table.addEventListener('dragend', function (e) {
+        var row = e.target.closest ? e.target.closest('.explorer-doc-row') : null;
+        if (row) row.classList.remove('dragging');
+    });
+
+    table.addEventListener('dragover', function (e) {
+        var row = e.target.closest ? e.target.closest('.explorer-folder-row') : null;
+        if (!row) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        row.classList.add('drag-over');
+    });
+
+    table.addEventListener('dragleave', function (e) {
+        var row = e.target.closest ? e.target.closest('.explorer-folder-row') : null;
+        if (row) row.classList.remove('drag-over');
+    });
+
+    table.addEventListener('drop', function (e) {
+        var row = e.target.closest ? e.target.closest('.explorer-folder-row') : null;
+        if (!row) return;
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        var ids = (e.dataTransfer.getData('text/plain') || '').split(',').filter(Boolean);
+        if (!ids.length) return;
+        moveDocumentsTo(ids, row.getAttribute('data-folder-id'));
+    });
+}
+
+// Перемещение документов в папку (AJAX): POST + перезагрузка дерева
+function moveDocumentsTo(ids, targetFolderId) {
+    var tokenInput = document.querySelector('#move-form input[name="__RequestVerificationToken"]');
+    var form = new FormData();
+    ids.forEach(function (id) { form.append('documentIds', id); });
+    if (targetFolderId) form.append('targetFolderId', targetFolderId);
+    form.append('returnUrl', window.location.pathname + window.location.search);
+    if (tokenInput) form.append('__RequestVerificationToken', tokenInput.value);
+
+    fetch('/Folder/MoveDocuments', {
+        method: 'POST',
+        body: form,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data && data.ok) {
+                showToast('Перемещено документов: ' + data.moved);
+                setTimeout(function () { window.location.reload(); }, 500);
+            } else {
+                showToast((data && data.message) || 'Не удалось переместить документы');
+            }
+        })
+        .catch(function () { window.location.reload(); });
+}
+
 // Инициализация
 document.addEventListener('DOMContentLoaded', function() {
     initTheme();
@@ -320,7 +397,8 @@ document.addEventListener('DOMContentLoaded', function() {
     initDatePickers();
     initSearchAutocomplete();
     applyAccessColumn(localStorage.getItem('showAccessColumns') !== 'false');
-    applyFolderState();
+    applyExplorerState();
+    initExplorerDnd();
     updateMoveBar();
     // Автоскрытие ошибок из query string
     var errContainer = document.getElementById('error-toast-container');

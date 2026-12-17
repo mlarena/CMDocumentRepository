@@ -1,11 +1,9 @@
-@model CMDocumentRepository.Application.DTOs.PagedResult<DocumentDto>
+@model CMDocumentRepository.Application.DTOs.DocumentExplorerDto
 
 @{
     ViewData["Title"] = "Документы";
     string listAction = ViewBag.ListAction as string ?? "Index";
-    var folderTree = ViewBag.FolderTree as List<CMDocumentRepository.Application.DTOs.FolderDto> ?? new();
     var folderOptions = ViewBag.FolderOptions as List<CMDocumentRepository.Application.DTOs.FolderOptionDto> ?? new();
-    Guid? currentFolderId = ViewBag.CurrentFolderId as Guid?;
     string returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
@@ -17,16 +15,16 @@
            class="btn btn-outline-success me-2">
             <i class="bi bi-file-earmark-excel"></i> Экспорт в Excel
         </a>
-        <a asp-action="Create" asp-route-folderId="@currentFolderId" class="btn btn-primary">
+        <a asp-action="Create" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> Создать документ
         </a>
     </div>
 </div>
 
 <!-- Фильтры -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form asp-action="@listAction" method="get" class="row g-3">
+<div class="card mb-2">
+    <div class="card-body py-2">
+        <form asp-action="@listAction" method="get" class="row g-2">
             <div class="col-md-3 autocomplete-wrap">
                 <input type="text" name="keyword" value="@ViewBag.CurrentKeyword" class="form-control" placeholder="Поиск по названию, номеру..."
                        autocomplete="off" data-autocomplete-url="@Url.Action("Suggest", "Search")" onchange="this.form.submit()" />
@@ -67,78 +65,60 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <select name="pageSize" class="form-select" onchange="this.form.submit()">
-                    <option value="5">5 на странице</option>
-                    <option value="10" selected="@(Model.PageSize == 10)">10 на странице</option>
-                    <option value="25" selected="@(Model.PageSize == 25)">25 на странице</option>
-                    <option value="50" selected="@(Model.PageSize == 50)">50 на странице</option>
-                </select>
-            </div>
-            <div class="col-md-1">
                 <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i>
+                    <i class="bi bi-search"></i> Найти
                 </button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Папки (каталоги) -->
-<div class="card mb-2">
-    <div class="card-header py-2 d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="bi bi-folder2"></i> Папки</h6>
-        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createFolderModal" onclick="openCreateFolder('')">
-            <i class="bi bi-folder-plus"></i> Создать папку
-        </button>
-    </div>
-    <div class="card-body py-2 folder-tree">
-        <div class="folder-row d-flex align-items-center">
-            <span class="folder-toggle-spacer"></span>
-            <a class="folder-link @(currentFolderId == null ? "active" : "")" href="@Url.Action(listAction, "Document")">
-                <i class="bi bi-hdd"></i> Все документы
-            </a>
-        </div>
-        @foreach (var rootFolder in folderTree)
-        {
-            @await Html.PartialAsync("_FolderNode", rootFolder)
-        }
-    </div>
-</div>
-
-@if (Model.Items.Any())
+@if (TempData["Success"] != null)
 {
-    <form asp-controller="Folder" asp-action="MoveDocuments" method="post" id="move-form">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="returnUrl" value="@returnUrl" />
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <div class="d-flex align-items-center gap-2">
-                <select name="targetFolderId" class="form-select form-select-sm" style="width:auto;">
-                    <option value="">— В корень —</option>
-                    @foreach (var opt in folderOptions)
-                    {
-                        <option value="@opt.Id">@opt.DisplayName</option>
-                    }
-                </select>
-                <button type="submit" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-folder-symlink"></i> Переместить выбранные
-                </button>
-                <span id="move-count" class="text-muted small">не выбрано</span>
-            </div>
-            <div class="d-flex align-items-center">
-                <p class="text-muted mb-0 me-2">Найдено документов: @Model.TotalCount</p>
-                <button type="button" class="btn btn-sm btn-outline-secondary toggle-access-btn" onclick="toggleAccessColumn()">
-                    <i class="bi bi-eye-slash"></i> Скрыть доступы
-                </button>
-            </div>
-        </div>
+    <div class="alert alert-success py-2"><i class="bi bi-check-circle"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle"></i> @TempData["Error"]</div>
+}
 
-        <div class="table-responsive">
-            <table class="table table-hover documents-table">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:32px;"><input type="checkbox" class="doc-check-all" onchange="toggleAllDocs(this)" title="Выбрать все" /></th>
-                        <th>Номер</th>
+<!-- Панель действий: создание папки и перемещение выбранных документов -->
+<form asp-controller="Folder" asp-action="MoveDocuments" method="post" id="move-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createFolderModal" onclick="openCreateFolder('')">
+                <i class="bi bi-folder-plus"></i> Создать папку
+            </button>
+            <select name="targetFolderId" class="form-select form-select-sm" style="width:auto;">
+                <option value="">— В корень —</option>
+                @foreach (var opt in folderOptions)
+                {
+                    <option value="@opt.Id">@opt.DisplayName</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-folder-symlink"></i> Переместить выбранные
+            </button>
+            <span id="move-count" class="text-muted small">не выбрано</span>
+        </div>
+        <div class="d-flex align-items-center">
+            <p class="text-muted mb-0 me-2">Найдено документов: @Model.TotalDocumentCount</p>
+            <button type="button" class="btn btn-sm btn-outline-secondary toggle-access-btn" onclick="toggleAccessColumn()">
+                <i class="bi bi-eye-slash"></i> Скрыть доступы
+            </button>
+        </div>
+    </div>
+
+    <!-- Проводник: папки и документы в одной таблице, документы отображаются сразу в папках -->
+    <div class="table-responsive">
+        <table class="table table-hover documents-table explorer-table">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:32px;"><input type="checkbox" class="doc-check-all" onchange="toggleAllDocs(this)" title="Выбрать все" /></th>
                     <th>Название</th>
+                    <th>Номер</th>
                     <th>Тип</th>
                     <th>Категория</th>
                     <th>Версия</th>
@@ -150,146 +130,20 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var doc in Model.Items)
+                @foreach (var folder in Model.Folders)
                 {
-                    <tr>
-                        <td><input type="checkbox" class="doc-check" name="documentIds" value="@doc.Id" onchange="updateMoveBar()" /></td>
-                        <td><code>@doc.DocumentNumber</code></td>
-                        <td>@doc.Title</td>
-                        <td>@doc.DocumentTypeName</td>
-                        <td>@doc.CategoryName</td>
-                        <td>@doc.Version.ToString("F1")</td>
-                        <td>
-                            @switch (doc.Status)
-                            {
-                                case DocumentStatus.Draft:
-                                    <span class="badge bg-secondary">Черновик</span>
-                                    break;
-                                case DocumentStatus.PendingApproval:
-                                    <span class="badge bg-warning text-dark">На согласовании</span>
-                                    break;
-                                case DocumentStatus.Approved:
-                                    <span class="badge bg-success">Согласован</span>
-                                    break;
-                                case DocumentStatus.Rejected:
-                                    <span class="badge bg-danger">Отклонён</span>
-                                    break;
-                                case DocumentStatus.Rework:
-                                    <span class="badge bg-info">На доработке</span>
-                                    break;
-                                case DocumentStatus.Active:
-                                    <span class="badge bg-primary">Действует</span>
-                                    break;
-                                case DocumentStatus.Archived:
-                                    <span class="badge bg-dark">Архив</span>
-                                    break;
-                            }
-                        </td>
-                        <td>
-                            @if (doc.ValidFrom.HasValue || doc.ValidUntil.HasValue)
-                            {
-                                <div>
-                                    @if (doc.ValidFrom.HasValue)
-                                    {
-                                        <small class="text-muted">С:</small> @doc.ValidFrom.Value.ToString("dd.MM.yyyy")
-                                    }
-                                    else
-                                    {
-                                        <small class="text-muted">С:</small> <span>-</span>
-                                    }
-                                    <br />
-                                    @if (doc.ValidUntil.HasValue)
-                                    {
-                                        <small class="text-muted">По:</small> @doc.ValidUntil.Value.ToString("dd.MM.yyyy")
-                                        @if (doc.ValidUntil.Value.Date < DateTime.Now.Date)
-                                        {
-                                            <br />
-                                            <span class="badge bg-danger">Истёк</span>
-                                        }
-                                        else if (doc.ValidUntil.Value.Date <= DateTime.Now.Date.AddDays(30))
-                                        {
-                                            <br />
-                                            <span class="badge bg-warning text-dark">Скоро истечёт</span>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <small class="text-muted">По:</small> <span>-</span>
-                                    }
-                                </div>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </td>
-                        <td>@doc.CreatedAt.ToString("dd.MM.yyyy")</td>
-                        <td class="access-col">
-                            @if (doc.Permissions != null && doc.Permissions.Count > 0)
-                            {
-                                @foreach (var p in doc.Permissions)
-                                {
-                                    var rights = new List<string>();
-                                    if (p.CanRead) rights.Add("чтение");
-                                    if (p.CanEdit) rights.Add("изменение");
-                                    if (p.CanApprove) rights.Add("согласование");
-                                    if (p.CanDelete) rights.Add("удаление");
-                                    <div><span class="badge bg-secondary" title="@string.Join(", ", rights)">@p.UserName</span></div>
-                                }
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </td>
-                        <td>
-                            <a asp-action="Details" asp-route-id="@doc.Id" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-eye"></i>
-                            </a>
-                        </td>
-                    </tr>
+                    @await Html.PartialAsync("_ExplorerRows", folder)
+                }
+                @foreach (var doc in Model.RootDocuments)
+                {
+                    @await Html.PartialAsync("_DocumentRow", (doc, 0, string.Empty))
                 }
             </tbody>
         </table>
     </div>
-    </form>
+</form>
 
-    <!-- Пагинация -->
-    @if (Model.TotalPages > 1)
-    {
-        <nav>
-            <ul class="pagination justify-content-center">
-                <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
-                    <a class="page-link" asp-action="@listAction" asp-route-page="@(Model.PageNumber - 1)" asp-route-pageSize="@Model.PageSize"
-                       asp-route-keyword="@ViewBag.CurrentKeyword" asp-route-status="@ViewBag.CurrentStatus"
-                       asp-route-categoryId="@ViewBag.CurrentCategoryId" asp-route-documentTypeId="@ViewBag.CurrentDocumentTypeId">
-                        &laquo;
-                    </a>
-                </li>
-
-                @for (int i = 1; i <= Model.TotalPages; i++)
-                {
-                    <li class="page-item @(i == Model.PageNumber ? "active" : "")">
-                        <a class="page-link" asp-action="@listAction" asp-route-page="@i" asp-route-pageSize="@Model.PageSize"
-                           asp-route-keyword="@ViewBag.CurrentKeyword" asp-route-status="@ViewBag.CurrentStatus"
-                           asp-route-categoryId="@ViewBag.CurrentCategoryId" asp-route-documentTypeId="@ViewBag.CurrentDocumentTypeId">
-                            @i
-                        </a>
-                    </li>
-                }
-
-                <li class="page-item @(Model.HasNext ? "" : "disabled")">
-                    <a class="page-link" asp-action="@listAction" asp-route-page="@(Model.PageNumber + 1)" asp-route-pageSize="@Model.PageSize"
-                       asp-route-keyword="@ViewBag.CurrentKeyword" asp-route-status="@ViewBag.CurrentStatus"
-                       asp-route-categoryId="@ViewBag.CurrentCategoryId" asp-route-documentTypeId="@ViewBag.CurrentDocumentTypeId">
-                        &raquo;
-                    </a>
-                </li>
-            </ul>
-        </nav>
-    }
-}
-else
+@if (!Model.Folders.Any() && !Model.RootDocuments.Any())
 {
     <div class="alert alert-info">
         <i class="bi bi-info-circle"></i> Документы не найдены

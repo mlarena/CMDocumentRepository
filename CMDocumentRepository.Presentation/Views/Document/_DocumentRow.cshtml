@@ -1,0 +1,90 @@
+@model (CMDocumentRepository.Application.DTOs.DocumentDto Doc, int Level, string Path)
+@{
+    var doc = Model.Doc;
+}
+<tr class="explorer-row explorer-doc-row" draggable="true" data-doc-id="@doc.Id" data-path="@Model.Path" data-level="@Model.Level">
+    <td><input type="checkbox" class="doc-check" name="documentIds" value="@doc.Id" onchange="updateMoveBar()" /></td>
+    <td>
+        <span class="explorer-indent" style="width:@(Model.Level * 24)px"></span>
+        <i class="bi bi-file-earmark-text"></i>
+        <a asp-action="Details" asp-route-id="@doc.Id">@doc.Title</a>
+    </td>
+    <td><code>@doc.DocumentNumber</code></td>
+    <td>@doc.DocumentTypeName</td>
+    <td>@doc.CategoryName</td>
+    <td>@doc.Version.ToString("F1")</td>
+    <td>
+        @switch (doc.Status)
+        {
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.Draft:
+                <span class="badge bg-secondary">Черновик</span>
+                break;
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.PendingApproval:
+                <span class="badge bg-warning text-dark">На согласовании</span>
+                break;
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.Approved:
+                <span class="badge bg-success">Согласован</span>
+                break;
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.Rejected:
+                <span class="badge bg-danger">Отклонён</span>
+                break;
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.Rework:
+                <span class="badge bg-info">На доработке</span>
+                break;
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.Active:
+                <span class="badge bg-primary">Действует</span>
+                break;
+            case CMDocumentRepository.Domain.Enums.DocumentStatus.Archived:
+                <span class="badge bg-dark">Архив</span>
+                break;
+        }
+    </td>
+    <td>
+        @if (doc.ValidFrom.HasValue || doc.ValidUntil.HasValue)
+        {
+            <div>
+                <small class="text-muted">С:</small> @(doc.ValidFrom.HasValue ? doc.ValidFrom.Value.ToString("dd.MM.yyyy") : "-")
+                <br />
+                <small class="text-muted">По:</small> @(doc.ValidUntil.HasValue ? doc.ValidUntil.Value.ToString("dd.MM.yyyy") : "-")
+                @if (doc.ValidUntil.HasValue && doc.ValidUntil.Value.Date < DateTime.Now.Date)
+                {
+                    <br />
+                    <span class="badge bg-danger">Истёк</span>
+                }
+                else if (doc.ValidUntil.HasValue && doc.ValidUntil.Value.Date <= DateTime.Now.Date.AddDays(30))
+                {
+                    <br />
+                    <span class="badge bg-warning text-dark">Скоро истечёт</span>
+                }
+            </div>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </td>
+    <td>@doc.CreatedAt.ToString("dd.MM.yyyy")</td>
+    <td class="access-col">
+        @if (doc.Permissions != null && doc.Permissions.Count > 0)
+        {
+            @foreach (var p in doc.Permissions)
+            {
+                var rights = new List<string>();
+                if (p.CanRead) rights.Add("чтение");
+                if (p.CanEdit) rights.Add("изменение");
+                if (p.CanApprove) rights.Add("согласование");
+                if (p.CanDelete) rights.Add("удаление");
+                <div><span class="badge bg-secondary" title="@string.Join(", ", rights)">@p.UserName</span></div>
+            }
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </td>
+    <td>
+        <a asp-action="Details" asp-route-id="@doc.Id" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-eye"></i>
+        </a>
+    </td>
+</tr>
