@@ -199,6 +199,7 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
                 ValidUntil = doc.ValidUntil,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
+                FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
                 IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
@@ -242,6 +243,7 @@ public class GetDocumentSuggestionsQueryHandler : IRequestHandler<GetDocumentSug
             ValidFrom = d.ValidFrom,
             ValidUntil = d.ValidUntil,
             FileSize = d.FileSize,
+            FileName = d.FileName,
             FileExtension = d.FileExtension,
             IsDeleted = d.IsDeleted, FolderId = d.FolderId
         }).ToList();
@@ -392,6 +394,7 @@ public class GetDocumentByNumberQueryHandler : IRequestHandler<GetDocumentByNumb
             ValidUntil = doc.ValidUntil,
             FilePath = doc.FilePath,
             FileSize = doc.FileSize,
+            FileName = doc.FileName,
             FileExtension = doc.FileExtension,
             IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
         };
@@ -523,6 +526,7 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
                 ValidUntil = doc.ValidUntil,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
+                FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
                 IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
@@ -596,6 +600,7 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
                 ValidUntil = doc.ValidUntil,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
+                FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
                 IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
@@ -632,17 +637,25 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
         if (request.OrganizationId.HasValue)
             deleted = deleted.Where(d => d.OrganizationId == request.OrganizationId.Value);
 
+        var users = (await _userRepository.GetAllAsync()).ToDictionary(u => u.Id);
         var result = deleted.Select(doc => new DocumentDto
         {
             Id = doc.Id,
             DocumentNumber = doc.DocumentNumber,
             Title = doc.Title,
+            Description = doc.Description,
             OrganizationId = doc.OrganizationId,
             CategoryId = doc.CategoryId,
             DocumentTypeId = doc.DocumentTypeId,
             Status = doc.Status,
+            CreatedBy = doc.CreatedBy,
+            CreatorName = users.TryGetValue(doc.CreatedBy, out var creator) ? $"{creator.LastName} {creator.FirstName}" : "—",
             CreatedAt = doc.CreatedAt,
             DeletedAt = doc.DeletedAt,
+            FilePath = doc.FilePath,
+            FileSize = doc.FileSize,
+            FileName = doc.FileName,
+            FileExtension = doc.FileExtension,
             IsDeleted = true, FolderId = doc.FolderId
         }).ToList();
 

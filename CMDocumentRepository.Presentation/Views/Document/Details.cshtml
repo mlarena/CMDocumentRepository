@@ -54,10 +54,9 @@
                     <dd class="col-sm-9">@(Model.Description ?? "—")</dd>
 
                     <dt class="col-sm-3">Тип:</dt>
-                    <dd class="col-sm-9">@Model.DocumentTypeName</dd>
-
-                    <dt class="col-sm-3">Категория:</dt>
-                    <dd class="col-sm-9">@Model.CategoryName</dd>
+                    <dd class="col-sm-3">@Model.DocumentTypeName</dd>
+                    <dt class="col-sm-2">Категория:</dt>
+                    <dd class="col-sm-4">@Model.CategoryName</dd>
 
                     <dt class="col-sm-3">Версия:</dt>
                     <dd class="col-sm-9">@Model.Version.ToString("F1")</dd>
@@ -93,22 +92,14 @@
                     <dt class="col-sm-3">Автор:</dt>
                     <dd class="col-sm-9">@Model.CreatorName</dd>
 
-                    <dt class="col-sm-3">Дата создания:</dt>
-                    <dd class="col-sm-9">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
-
-                    @if (Model.UpdatedAt.HasValue)
-                    {
-                        <dt class="col-sm-3">Дата обновления:</dt>
-                        <dd class="col-sm-9">@Model.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm")</dd>
-                    }
-
-                    @if (Model.ValidFrom.HasValue || Model.ValidUntil.HasValue)
-                    {
-                        <dt class="col-sm-3">Срок действия:</dt>
-                        <dd class="col-sm-9">
-                            @(Model.ValidFrom?.ToString("dd.MM.yyyy") ?? "—") — @(Model.ValidUntil?.ToString("dd.MM.yyyy") ?? "—")
-                        </dd>
-                    }
+                    <dt class="col-sm-3">Даты:</dt>
+                    <dd class="col-sm-9">
+                        <div class="d-flex flex-wrap gap-3">
+                            <span><small class="text-muted">Дата создания:</small> @Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                            <span><small class="text-muted">Дата обновления:</small> @(Model.UpdatedAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</span>
+                            <span><small class="text-muted">Срок действия:</small> @((Model.ValidFrom.HasValue || Model.ValidUntil.HasValue) ? (Model.ValidFrom?.ToString("dd.MM.yyyy") ?? "—") + " — " + (Model.ValidUntil?.ToString("dd.MM.yyyy") ?? "—") : "—")</span>
+                        </div>
+                    </dd>
 
                     @if (!string.IsNullOrEmpty(Model.FileExtension))
                     {

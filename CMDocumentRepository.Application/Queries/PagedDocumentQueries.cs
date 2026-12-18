@@ -120,6 +120,7 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
                 ValidUntil = doc.ValidUntil,
                 FilePath = doc.FilePath,
                 FileSize = doc.FileSize,
+                FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
                 IsDeleted = doc.IsDeleted,
                 FolderId = doc.FolderId
