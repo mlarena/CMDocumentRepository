@@ -99,6 +99,9 @@
             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createFolderModal" onclick="openCreateFolder('')">
                 <i class="bi bi-folder-plus"></i> Создать папку
             </button>
+            <button type="submit" class="btn btn-sm btn-outline-primary" id="move-selected-btn" disabled>
+                <i class="bi bi-folder-symlink"></i> Переместить выбранные
+            </button>
             <select name="targetFolderId" class="form-select form-select-sm" style="width:auto;">
                 <option value="">— В корень —</option>
                 @foreach (var opt in folderOptions)
@@ -106,9 +109,6 @@
                     <option value="@opt.Id">@opt.DisplayName</option>
                 }
             </select>
-            <button type="submit" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-folder-symlink"></i> Переместить выбранные
-            </button>
             <span id="move-count" class="text-muted small">не выбрано</span>
         </div>
         <div class="d-flex align-items-center">

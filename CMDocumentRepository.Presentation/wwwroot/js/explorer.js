@@ -94,4 +94,7 @@ function updateMoveBar() {
     var count = document.querySelectorAll('.doc-check:checked').length;
     var label = document.getElementById('move-count');
     if (label) label.textContent = count > 0 ? 'выбрано: ' + count : 'не выбрано';
+    // Кнопка перемещения активна только при выборе хотя бы одного документа
+    var btn = document.getElementById('move-selected-btn');
+    if (btn) btn.disabled = count === 0;
 }
