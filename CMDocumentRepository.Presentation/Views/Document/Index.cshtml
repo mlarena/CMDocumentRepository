@@ -64,10 +64,18 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i> Найти
-                </button>
+            <div class="col-md-3">
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Найти
+                    </button>
+                    @if (listAction == "MyDocuments")
+                    {
+                        <button type="button" class="btn btn-outline-secondary" title="Сбросить фильтры" onclick="resetFilters(this.form)">
+                            <i class="bi bi-arrow-counterclockwise"></i> Сбросить фильтры
+                        </button>
+                    }
+                </div>
             </div>
         </form>
     </div>

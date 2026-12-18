@@ -218,3 +218,14 @@ function toggleAccessColumn() {
     localStorage.setItem('showAccessColumns', show ? 'false' : 'true');
     applyAccessColumn(!show);
 }
+
+// Сброс фильтров: очищает все поля формы и отправляет её
+function resetFilters(form) {
+    if (!form) return;
+    form.querySelectorAll('input[type="text"], input[type="search"]').forEach(function (i) { i.value = ''; });
+    form.querySelectorAll('select').forEach(function (s) { s.selectedIndex = 0; });
+    form.querySelectorAll('.date-datetime, .date-date').forEach(function (i) {
+        if (i._flatpickr) i._flatpickr.clear(); else i.value = '';
+    });
+    form.submit();
+}
