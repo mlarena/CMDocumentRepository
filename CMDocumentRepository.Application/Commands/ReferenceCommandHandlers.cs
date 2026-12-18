@@ -186,15 +186,21 @@ public class SetDocumentPermissionCommandHandler : IRequestHandler<SetDocumentPe
     private readonly IDocumentPermissionRepository _permissionRepository;
     private readonly IDocumentRepository _documentRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
 
     public SetDocumentPermissionCommandHandler(
         IDocumentPermissionRepository permissionRepository,
         IDocumentRepository documentRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository)
     {
         _permissionRepository = permissionRepository;
         _documentRepository = documentRepository;
         _userRepository = userRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
     }
 
     public async Task<bool> Handle(SetDocumentPermissionCommand request, CancellationToken cancellationToken)
@@ -204,6 +210,14 @@ public class SetDocumentPermissionCommandHandler : IRequestHandler<SetDocumentPe
 
         var user = await _userRepository.GetByIdAsync(request.UserId)
             ?? throw new KeyNotFoundException("Пользователь не найден");
+
+        // Документ наследует права папки — фиксируем унаследованные права как индивидуальные
+        if (document.InheritPermissions)
+        {
+            await CMDocumentRepository.Application.Services.DocumentPermissionMaterializer.MaterializeAsync(
+                document, _permissionRepository, _folderPermissionRepository, _folderRepository);
+            await _documentRepository.UpdateAsync(document);
+        }
 
         var existing = await _permissionRepository.GetByDocumentAndUserAsync(request.DocumentId, request.UserId);
 
@@ -239,14 +253,36 @@ public class SetDocumentPermissionCommandHandler : IRequestHandler<SetDocumentPe
 public class RemoveDocumentPermissionCommandHandler : IRequestHandler<RemoveDocumentPermissionCommand, bool>
 {
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IDocumentRepository _documentRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
 
-    public RemoveDocumentPermissionCommandHandler(IDocumentPermissionRepository permissionRepository)
+    public RemoveDocumentPermissionCommandHandler(
+        IDocumentPermissionRepository permissionRepository,
+        IDocumentRepository documentRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository)
     {
         _permissionRepository = permissionRepository;
+        _documentRepository = documentRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
     }
 
     public async Task<bool> Handle(RemoveDocumentPermissionCommand request, CancellationToken cancellationToken)
     {
+        var document = await _documentRepository.GetByIdAsync(request.DocumentId);
+        if (document == null) return false;
+
+        // Документ наследует права папки — фиксируем унаследованные права как индивидуальные,
+        // затем отзываем право у выбранного пользователя
+        if (document.InheritPermissions)
+        {
+            await CMDocumentRepository.Application.Services.DocumentPermissionMaterializer.MaterializeAsync(
+                document, _permissionRepository, _folderPermissionRepository, _folderRepository);
+            await _documentRepository.UpdateAsync(document);
+        }
+
         var permission = await _permissionRepository.GetByDocumentAndUserAsync(request.DocumentId, request.UserId);
         if (permission == null) return false;
 

@@ -1,4 +1,5 @@
 using CMDocumentRepository.Application.Commands;
+using CMDocumentRepository.Application.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -96,6 +97,77 @@ public class FolderController : Controller
                 return Json(new { ok = false, message = ex.Message });
         }
         return SafeRedirect(returnUrl);
+    }
+
+    /// <summary>Частичное представление с эффективными правами папки (для модального окна)</summary>
+    [HttpGet]
+    public async Task<IActionResult> Permissions(Guid id, string? returnUrl)
+    {
+        var folder = await _mediator.Send(new GetFolderByIdQuery { Id = id });
+        if (folder == null) return NotFound();
+
+        var permissions = await _mediator.Send(new GetFolderPermissionsQuery { FolderId = id });
+        ViewBag.FolderId = folder.Id;
+        ViewBag.FolderName = folder.Name;
+        ViewBag.ReturnUrl = returnUrl;
+        ViewBag.Users = await _mediator.Send(new GetAllUsersQuery());
+        ViewBag.CanManagePermissions = IsAdmin();
+        return PartialView("_FolderPermissions", permissions);
+    }
+
+    /// <summary>Выдать/изменить права пользователя на папку</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPermission(Guid id, Guid userId, bool canRead, bool canEdit, bool canApprove, bool canDelete, string? returnUrl)
+    {
+        if (!IsAdmin()) return Forbid();
+
+        try
+        {
+            await _mediator.Send(new SetFolderPermissionCommand
+            {
+                FolderId = id,
+                UserId = userId,
+                CanRead = canRead,
+                CanEdit = canEdit,
+                CanApprove = canApprove,
+                CanDelete = canDelete
+            });
+            TempData["Success"] = "Права доступа к папке обновлены";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return SafeRedirect(returnUrl);
+    }
+
+    /// <summary>Отозвать права пользователя на папку</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemovePermission(Guid id, Guid userId, string? returnUrl)
+    {
+        if (!IsAdmin()) return Forbid();
+
+        try
+        {
+            await _mediator.Send(new RemoveFolderPermissionCommand
+            {
+                FolderId = id,
+                UserId = userId
+            });
+            TempData["Success"] = "Права доступа к папке отозваны";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return SafeRedirect(returnUrl);
+    }
+
+    private bool IsAdmin()
+    {
+        return User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
     }
 
     /// <summary>Возврат по returnUrl только для локальных адресов</summary>

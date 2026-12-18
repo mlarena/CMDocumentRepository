@@ -49,10 +49,42 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
 
     public async Task<IEnumerable<Document>> GetAccessibleToUserAsync(Guid userId)
     {
-        // Документы пользователя: созданные им ИЛИ с выданными ему правами (хоть каким-то)
+        // Папки, на которые пользователю выданы права, и все их подпапки (наследование вниз по дереву)
+        var grantedFolderIds = await _context.FolderPermissions.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => p.FolderId)
+            .ToListAsync();
+
+        var accessibleFolderIds = new HashSet<Guid>();
+        if (grantedFolderIds.Count > 0)
+        {
+            var folders = await _context.Folders.AsNoTracking()
+                .Select(f => new { f.Id, f.ParentId })
+                .ToListAsync();
+            var childrenByParent = folders
+                .Where(f => f.ParentId.HasValue)
+                .GroupBy(f => f.ParentId!.Value)
+                .ToDictionary(g => g.Key, g => g.Select(f => f.Id).ToList());
+
+            var queue = new Queue<Guid>(grantedFolderIds);
+            while (queue.Count > 0)
+            {
+                var id = queue.Dequeue();
+                if (!accessibleFolderIds.Add(id)) continue;
+                if (childrenByParent.TryGetValue(id, out var children))
+                {
+                    foreach (var childId in children) queue.Enqueue(childId);
+                }
+            }
+        }
+
+        // Документы пользователя: созданные им, с индивидуальными правами
+        // или наследующие права доступной папки
         return await _dbSet
             .Where(d => !d.IsDeleted &&
-                (d.CreatedBy == userId || d.Permissions.Any(p => p.UserId == userId)))
+                (d.CreatedBy == userId ||
+                 d.Permissions.Any(p => p.UserId == userId) ||
+                 (d.InheritPermissions && d.FolderId.HasValue && accessibleFolderIds.Contains(d.FolderId.Value))))
             .AsNoTracking()
             .ToListAsync();
     }

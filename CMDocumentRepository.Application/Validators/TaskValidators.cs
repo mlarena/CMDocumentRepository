@@ -91,3 +91,45 @@ public class SetDocumentPermissionCommandValidator : AbstractValidator<SetDocume
             .NotEmpty().WithMessage("ID пользователя обязателен");
     }
 }
+
+public class SetFolderPermissionCommandValidator : AbstractValidator<SetFolderPermissionCommand>
+{
+    public SetFolderPermissionCommandValidator()
+    {
+        RuleFor(x => x.FolderId)
+            .NotEmpty().WithMessage("ID папки обязателен");
+
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("ID пользователя обязателен");
+    }
+}
+
+public class RemoveFolderPermissionCommandValidator : AbstractValidator<RemoveFolderPermissionCommand>
+{
+    public RemoveFolderPermissionCommandValidator()
+    {
+        RuleFor(x => x.FolderId)
+            .NotEmpty().WithMessage("ID папки обязателен");
+
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("ID пользователя обязателен");
+    }
+}
+
+public class EnableCustomDocumentPermissionsCommandValidator : AbstractValidator<EnableCustomDocumentPermissionsCommand>
+{
+    public EnableCustomDocumentPermissionsCommandValidator()
+    {
+        RuleFor(x => x.DocumentId)
+            .NotEmpty().WithMessage("ID документа обязателен");
+    }
+}
+
+public class ResetDocumentPermissionsInheritanceCommandValidator : AbstractValidator<ResetDocumentPermissionsInheritanceCommand>
+{
+    public ResetDocumentPermissionsInheritanceCommandValidator()
+    {
+        RuleFor(x => x.DocumentId)
+            .NotEmpty().WithMessage("ID документа обязателен");
+    }
+}

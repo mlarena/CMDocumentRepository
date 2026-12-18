@@ -257,74 +257,150 @@
         </div>
 
         <!-- Права доступа -->
+        @{
+            var inheritPermissions = ViewBag.InheritPermissions as bool? ?? false;
+            var hasFolder = ViewBag.HasFolder as bool? ?? false;
+            var folderName = ViewBag.FolderName as string;
+            var canManagePermissions = ViewBag.CanManagePermissions == true;
+        }
         <div class="card mb-4">
             <div class="card-header">
                 <h5 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Права доступа</h5>
             </div>
             <div class="card-body">
-                @if (ViewBag.Permissions is List<CMDocumentRepository.Application.DTOs.DocumentPermissionDto> perms && perms.Any())
+                @if (inheritPermissions)
                 {
-                    <div class="table-responsive mb-3">
-                        <table class="table table-sm align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Пользователь</th>
-                                    <th class="text-center" title="Просмотр"><i class="bi bi-eye"></i></th>
-                                    <th class="text-center" title="Редактирование"><i class="bi bi-pencil"></i></th>
-                                    <th class="text-center" title="Согласование"><i class="bi bi-check2-square"></i></th>
-                                    <th class="text-center" title="Удаление"><i class="bi bi-trash"></i></th>
-                                    @if (ViewBag.CanManagePermissions == true)
-                                    {
-                                        <th></th>
-                                    }
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var p in perms)
-                                {
-                                    <tr>
-                                        <td class="small">@p.UserName</td>
-                                        <td class="text-center">@(p.CanRead ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
-                                        <td class="text-center">@(p.CanEdit ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
-                                        <td class="text-center">@(p.CanApprove ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
-                                        <td class="text-center">@(p.CanDelete ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
-                                        @if (ViewBag.CanManagePermissions == true)
-                                        {
-                                            <td class="text-end">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary perm-edit"
-                                                        data-user-id="@p.UserId"
-                                                        data-can-read="@p.CanRead.ToString().ToLower()"
-                                                        data-can-edit="@p.CanEdit.ToString().ToLower()"
-                                                        data-can-approve="@p.CanApprove.ToString().ToLower()"
-                                                        data-can-delete="@p.CanDelete.ToString().ToLower()"
-                                                        title="Изменить">
-                                                    <i class="bi bi-pencil"></i>
-                                                </button>
-                                                <form asp-action="RemovePermission" asp-route-id="@Model.Id" method="post" class="d-inline">
-                                                    <input type="hidden" name="userId" value="@p.UserId" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Отозвать права у пользователя?">
-                                                        <i class="bi bi-x-circle"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        }
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                    <div class="alert alert-info py-2 small mb-2">
+                        <i class="bi bi-folder me-1"></i>
+                        Права наследуются от папки «@folderName». Документ доступен пользователям с правами на эту папку.
                     </div>
+                    @if (ViewBag.Permissions is List<CMDocumentRepository.Application.DTOs.DocumentPermissionDto> inheritedPerms && inheritedPerms.Any())
+                    {
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Пользователь</th>
+                                        <th class="text-center" title="Просмотр"><i class="bi bi-eye"></i></th>
+                                        <th class="text-center" title="Редактирование"><i class="bi bi-pencil"></i></th>
+                                        <th class="text-center" title="Согласование"><i class="bi bi-check2-square"></i></th>
+                                        <th class="text-center" title="Удаление"><i class="bi bi-trash"></i></th>
+                                        <th>Источник</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var p in inheritedPerms)
+                                    {
+                                        <tr>
+                                            <td class="small">@p.UserName</td>
+                                            <td class="text-center">@(p.CanRead ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="text-center">@(p.CanEdit ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="text-center">@(p.CanApprove ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="text-center">@(p.CanDelete ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="small text-muted">@(p.SourceFolderName ?? folderName)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small">Права на папку не назначены.</p>
+                    }
+
+                    @if (canManagePermissions)
+                    {
+                        <hr />
+                        <form asp-action="EnableCustomPermissions" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                                <i class="bi bi-sliders"></i> Задать индивидуальные права
+                            </button>
+                            <div class="form-text">Унаследованные права будут скопированы, после чего их можно изменить только для этого документа.</div>
+                        </form>
+                    }
                 }
                 else
                 {
-                    <p class="text-muted small">Индивидуальные права не назначены. Документ доступен согласно ролевой модели.</p>
-                }
+                    @if (hasFolder)
+                    {
+                        <div class="alert alert-warning py-2 small mb-2">
+                            <i class="bi bi-sliders me-1"></i>
+                            Индивидуальные права документа (переопределяют права папки «@folderName»).
+                        </div>
+                    }
+                    @if (ViewBag.Permissions is List<CMDocumentRepository.Application.DTOs.DocumentPermissionDto> perms && perms.Any())
+                    {
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Пользователь</th>
+                                        <th class="text-center" title="Просмотр"><i class="bi bi-eye"></i></th>
+                                        <th class="text-center" title="Редактирование"><i class="bi bi-pencil"></i></th>
+                                        <th class="text-center" title="Согласование"><i class="bi bi-check2-square"></i></th>
+                                        <th class="text-center" title="Удаление"><i class="bi bi-trash"></i></th>
+                                        @if (canManagePermissions)
+                                        {
+                                            <th></th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var p in perms)
+                                    {
+                                        <tr>
+                                            <td class="small">@p.UserName</td>
+                                            <td class="text-center">@(p.CanRead ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="text-center">@(p.CanEdit ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="text-center">@(p.CanApprove ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            <td class="text-center">@(p.CanDelete ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                            @if (canManagePermissions)
+                                            {
+                                                <td class="text-end">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary perm-edit"
+                                                            data-user-id="@p.UserId"
+                                                            data-can-read="@p.CanRead.ToString().ToLower()"
+                                                            data-can-edit="@p.CanEdit.ToString().ToLower()"
+                                                            data-can-approve="@p.CanApprove.ToString().ToLower()"
+                                                            data-can-delete="@p.CanDelete.ToString().ToLower()"
+                                                            title="Изменить">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
+                                                    <form asp-action="RemovePermission" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                                        <input type="hidden" name="userId" value="@p.UserId" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Отозвать права у пользователя?">
+                                                            <i class="bi bi-x-circle"></i>
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small">Индивидуальные права не назначены. Документ доступен согласно ролевой модели.</p>
+                    }
 
-                @if (ViewBag.CanManagePermissions == true)
-                {
-                    <hr />
-                    <button type="button" class="btn btn-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#permModal" id="permAddBtn">
-                        <i class="bi bi-person-plus"></i> Выдать права
-                    </button>
+                    @if (canManagePermissions)
+                    {
+                        <hr />
+                        <button type="button" class="btn btn-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#permModal" id="permAddBtn">
+                            <i class="bi bi-person-plus"></i> Выдать права
+                        </button>
+                        @if (hasFolder)
+                        {
+                            <form asp-action="ResetPermissionsInheritance" asp-route-id="@Model.Id" method="post" class="mt-2">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm w-100" data-confirm="Вернуть наследование прав от папки? Индивидуальные права документа будут удалены.">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Вернуть наследование от папки
+                                </button>
+                            </form>
+                        }
+                    }
                 }
             </div>
         </div>

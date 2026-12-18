@@ -1,0 +1,133 @@
+@model List<CMDocumentRepository.Application.DTOs.FolderPermissionDto>
+@{
+    var folderId = ViewBag.FolderId as Guid? ?? Guid.Empty;
+    var folderName = ViewBag.FolderName as string ?? string.Empty;
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var canManage = ViewBag.CanManagePermissions as bool? ?? false;
+    var users = ViewBag.Users as List<CMDocumentRepository.Application.DTOs.UserDto> ?? new();
+}
+<div class="modal-content">
+    <div class="modal-header py-2">
+        <h6 class="modal-title"><i class="bi bi-shield-lock me-2"></i>Права доступа к папке «@folderName»</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+        <p class="text-muted small mb-2">
+            <i class="bi bi-info-circle"></i> Документы этой папки и вложенных папок наследуют эти права.
+            Права подпапки переопределяют права родительской папки.
+        </p>
+
+        @if (Model.Any())
+        {
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Пользователь</th>
+                            <th class="text-center" title="Просмотр"><i class="bi bi-eye"></i></th>
+                            <th class="text-center" title="Редактирование"><i class="bi bi-pencil"></i></th>
+                            <th class="text-center" title="Согласование"><i class="bi bi-check2-square"></i></th>
+                            <th class="text-center" title="Удаление"><i class="bi bi-trash"></i></th>
+                            <th>Источник</th>
+                            @if (canManage)
+                            {
+                                <th></th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="small">@p.UserName</td>
+                                <td class="text-center">@(p.CanRead ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                <td class="text-center">@(p.CanEdit ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                <td class="text-center">@(p.CanApprove ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                <td class="text-center">@(p.CanDelete ? Html.Raw("<i class=\"bi bi-check-circle text-success\"></i>") : Html.Raw("<span class=\"text-muted\">—</span>"))</td>
+                                <td class="small text-muted">
+                                    @if (p.IsInherited)
+                                    {
+                                        <span><i class="bi bi-folder"></i> от папки «@p.SourceFolderName»</span>
+                                    }
+                                    else
+                                    {
+                                        <span>эта папка</span>
+                                    }
+                                </td>
+                                @if (canManage)
+                                {
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary folder-perm-edit"
+                                                data-user-id="@p.UserId"
+                                                data-can-read="@p.CanRead.ToString().ToLower()"
+                                                data-can-edit="@p.CanEdit.ToString().ToLower()"
+                                                data-can-approve="@p.CanApprove.ToString().ToLower()"
+                                                data-can-delete="@p.CanDelete.ToString().ToLower()"
+                                                title="Изменить">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        @if (!p.IsInherited)
+                                        {
+                                            <form asp-controller="Folder" asp-action="RemovePermission" asp-route-id="@folderId" method="post" class="d-inline">
+                                                <input type="hidden" name="userId" value="@p.UserId" />
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Отозвать права у пользователя?">
+                                                    <i class="bi bi-x-circle"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small">Права на папку не назначены.</p>
+        }
+
+        @if (canManage)
+        {
+            <hr />
+            <form asp-controller="Folder" asp-action="SetPermission" asp-route-id="@folderId" method="post" id="folderPermForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <div class="mb-2">
+                    <label class="form-label small">Пользователь:</label>
+                    <select name="userId" class="form-select form-select-sm" required>
+                        <option value="">— выберите пользователя —</option>
+                        @foreach (var u in users)
+                        {
+                            <option value="@u.Id">@u.LastName @u.FirstName (@u.UserName)</option>
+                        }
+                    </select>
+                </div>
+                <label class="form-label small">Права:</label>
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="canRead" value="true" id="folderPermRead" checked>
+                        <label class="form-check-label small" for="folderPermRead">Просмотр</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="canEdit" value="true" id="folderPermEdit">
+                        <label class="form-check-label small" for="folderPermEdit">Редактирование</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="canApprove" value="true" id="folderPermApprove">
+                        <label class="form-check-label small" for="folderPermApprove">Согласование</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="canDelete" value="true" id="folderPermDelete">
+                        <label class="form-check-label small" for="folderPermDelete">Удаление</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-shield-check me-1"></i><span id="folderPermSubmitText">Выдать права на папку</span>
+                </button>
+            </form>
+        }
+    </div>
+</div>

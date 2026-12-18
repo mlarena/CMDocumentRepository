@@ -179,12 +179,20 @@ public class DocumentController : Controller
         ViewBag.ApprovalId = approvalId;
         ViewBag.RejectionComment = rejectionComment;
 
-        // Права доступа к документу
+        // Права доступа к документу (с учётом наследования от папки)
         var permissions = await _mediator.Send(new GetDocumentPermissionsQuery { DocumentId = id });
         ViewBag.Permissions = permissions;
         ViewBag.Users = await _mediator.Send(new GetAllUsersQuery());
         ViewBag.CanManagePermissions = User.IsInRole("SuperAdmin") || User.IsInRole("Admin")
             || (userId.HasValue && document.CreatedBy == userId.Value);
+
+        // Наследование прав от папки
+        var folder = document.FolderId.HasValue
+            ? await _mediator.Send(new GetFolderByIdQuery { Id = document.FolderId.Value })
+            : null;
+        ViewBag.HasFolder = document.FolderId.HasValue;
+        ViewBag.FolderName = folder?.Name;
+        ViewBag.InheritPermissions = document.InheritPermissions && document.FolderId.HasValue;
 
         return View(document);
     }
@@ -193,16 +201,23 @@ public class DocumentController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetPermission(Guid id, Guid userId, bool canRead, bool canEdit, bool canApprove, bool canDelete)
     {
-        await _mediator.Send(new SetDocumentPermissionCommand
+        try
         {
-            DocumentId = id,
-            UserId = userId,
-            CanRead = canRead,
-            CanEdit = canEdit,
-            CanApprove = canApprove,
-            CanDelete = canDelete
-        });
-        TempData["Success"] = "Права доступа обновлены";
+            await _mediator.Send(new SetDocumentPermissionCommand
+            {
+                DocumentId = id,
+                UserId = userId,
+                CanRead = canRead,
+                CanEdit = canEdit,
+                CanApprove = canApprove,
+                CanDelete = canDelete
+            });
+            TempData["Success"] = "Права доступа обновлены";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            TempData["Error"] = ex.Message;
+        }
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -210,12 +225,53 @@ public class DocumentController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemovePermission(Guid id, Guid userId)
     {
-        await _mediator.Send(new RemoveDocumentPermissionCommand
+        try
         {
-            DocumentId = id,
-            UserId = userId
-        });
-        TempData["Success"] = "Права доступа отозваны";
+            await _mediator.Send(new RemoveDocumentPermissionCommand
+            {
+                DocumentId = id,
+                UserId = userId
+            });
+            TempData["Success"] = "Права доступа отозваны";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Включить индивидуальные (кастомные) права документа (наследуемые права папки копируются)</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EnableCustomPermissions(Guid id)
+    {
+        try
+        {
+            await _mediator.Send(new EnableCustomDocumentPermissionsCommand { DocumentId = id });
+            TempData["Success"] = "Включены индивидуальные права документа";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Вернуть документу наследование прав от папки</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPermissionsInheritance(Guid id)
+    {
+        try
+        {
+            await _mediator.Send(new ResetDocumentPermissionsInheritanceCommand { DocumentId = id });
+            TempData["Success"] = "Документ снова наследует права папки";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FluentValidation.ValidationException)
+        {
+            TempData["Error"] = ex.Message;
+        }
         return RedirectToAction(nameof(Details), new { id });
     }
 

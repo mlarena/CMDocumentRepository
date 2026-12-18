@@ -142,6 +142,7 @@ public class GetDocumentByIdQueryHandler : IRequestHandler<GetDocumentByIdQuery,
             FileName = doc.FileName,
             FileSize = doc.FileSize,
             FileExtension = doc.FileExtension,
+            InheritPermissions = doc.InheritPermissions,
             IsDeleted = doc.IsDeleted, FolderId = doc.FolderId,
             DeletedAt = doc.DeletedAt
         };
@@ -201,7 +202,8 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
                 FileSize = doc.FileSize,
                 FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
-                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
+                InheritPermissions = doc.InheritPermissions,
+            IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
@@ -245,6 +247,7 @@ public class GetDocumentSuggestionsQueryHandler : IRequestHandler<GetDocumentSug
             FileSize = d.FileSize,
             FileName = d.FileName,
             FileExtension = d.FileExtension,
+            InheritPermissions = d.InheritPermissions,
             IsDeleted = d.IsDeleted, FolderId = d.FolderId
         }).ToList();
     }
@@ -258,6 +261,8 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
 
     public SearchDocumentsQueryHandler(
         ISearchService searchService,
@@ -265,7 +270,9 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
         IUserRepository userRepository,
-        IDocumentPermissionRepository permissionRepository)
+        IDocumentPermissionRepository permissionRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository)
     {
         _searchService = searchService;
         _documentRepository = documentRepository;
@@ -273,6 +280,8 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
         _typeRepository = typeRepository;
         _userRepository = userRepository;
         _permissionRepository = permissionRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(SearchDocumentsQuery request, CancellationToken cancellationToken)
@@ -337,12 +346,13 @@ public class SearchDocumentsQueryHandler : IRequestHandler<SearchDocumentsQuery,
                 FileSize = doc.FileSize,
                 FileExtension = doc.FileExtension,
                 FileName = doc.FileName,
-                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
+                InheritPermissions = doc.InheritPermissions,
+            IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
         // Колонка «Доступы»: пользователи с выданными правами
-        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _folderPermissionRepository, _folderRepository, _userRepository);
         return result;
     }
 }
@@ -396,6 +406,7 @@ public class GetDocumentByNumberQueryHandler : IRequestHandler<GetDocumentByNumb
             FileSize = doc.FileSize,
             FileName = doc.FileName,
             FileExtension = doc.FileExtension,
+            InheritPermissions = doc.InheritPermissions,
             IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
         };
     }
@@ -475,19 +486,25 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
 
     public GetMyDocumentsQueryHandler(
         IDocumentRepository documentRepository,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
         IUserRepository userRepository,
-        IDocumentPermissionRepository permissionRepository)
+        IDocumentPermissionRepository permissionRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository)
     {
         _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
         _permissionRepository = permissionRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetMyDocumentsQuery request, CancellationToken cancellationToken)
@@ -528,12 +545,13 @@ public class GetMyDocumentsQueryHandler : IRequestHandler<GetMyDocumentsQuery, L
                 FileSize = doc.FileSize,
                 FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
-                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
+                InheritPermissions = doc.InheritPermissions,
+            IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
         // Колонка «Доступы»: пользователи с выданными правами
-        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _folderPermissionRepository, _folderRepository, _userRepository);
         return result;
     }
 }
@@ -545,19 +563,25 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
 
     public GetDocumentsForApprovalQueryHandler(
         IDocumentRepository documentRepository,
         ICategoryRepository categoryRepository,
         IDocumentTypeRepository typeRepository,
         IUserRepository userRepository,
-        IDocumentPermissionRepository permissionRepository)
+        IDocumentPermissionRepository permissionRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository)
     {
         _documentRepository = documentRepository;
         _categoryRepository = categoryRepository;
         _typeRepository = typeRepository;
         _userRepository = userRepository;
         _permissionRepository = permissionRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetDocumentsForApprovalQuery request, CancellationToken cancellationToken)
@@ -602,12 +626,13 @@ public class GetDocumentsForApprovalQueryHandler : IRequestHandler<GetDocumentsF
                 FileSize = doc.FileSize,
                 FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
-                IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
+                InheritPermissions = doc.InheritPermissions,
+            IsDeleted = doc.IsDeleted, FolderId = doc.FolderId
             });
         }
 
         // Колонка «Доступы»: пользователи с выданными правами
-        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _folderPermissionRepository, _folderRepository, _userRepository);
         return result;
     }
 }
@@ -617,15 +642,21 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
     private readonly IDocumentRepository _documentRepository;
     private readonly IDocumentPermissionRepository _permissionRepository;
     private readonly IUserRepository _userRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
 
     public GetDeletedDocumentsQueryHandler(
         IDocumentRepository documentRepository,
         IDocumentPermissionRepository permissionRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository)
     {
         _documentRepository = documentRepository;
         _permissionRepository = permissionRepository;
         _userRepository = userRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
     }
 
     public async Task<List<DocumentDto>> Handle(GetDeletedDocumentsQuery request, CancellationToken cancellationToken)
@@ -656,11 +687,12 @@ public class GetDeletedDocumentsQueryHandler : IRequestHandler<GetDeletedDocumen
             FileSize = doc.FileSize,
             FileName = doc.FileName,
             FileExtension = doc.FileExtension,
+            InheritPermissions = doc.InheritPermissions,
             IsDeleted = true, FolderId = doc.FolderId
         }).ToList();
 
         // Колонка «Доступы»: пользователи с выданными правами
-        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _userRepository);
+        await DocumentPermissionFiller.FillAsync(result, _permissionRepository, _folderPermissionRepository, _folderRepository, _userRepository);
         return result;
     }
 }
@@ -1020,27 +1052,68 @@ public class GetCategoryByIdQueryHandler : IRequestHandler<GetCategoryByIdQuery,
 public class GetDocumentPermissionsQueryHandler : IRequestHandler<GetDocumentPermissionsQuery, List<DocumentPermissionDto>>
 {
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
+    private readonly IDocumentRepository _documentRepository;
     private readonly IUserRepository _userRepository;
 
-    public GetDocumentPermissionsQueryHandler(IDocumentPermissionRepository permissionRepository, IUserRepository userRepository)
+    public GetDocumentPermissionsQueryHandler(
+        IDocumentPermissionRepository permissionRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository,
+        IDocumentRepository documentRepository,
+        IUserRepository userRepository)
     {
         _permissionRepository = permissionRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
+        _documentRepository = documentRepository;
         _userRepository = userRepository;
     }
 
     public async Task<List<DocumentPermissionDto>> Handle(GetDocumentPermissionsQuery request, CancellationToken cancellationToken)
     {
-        var permissions = await _permissionRepository.GetByDocumentIdAsync(request.DocumentId);
+        var document = await _documentRepository.GetByIdAsync(request.DocumentId);
+        if (document == null) return new List<DocumentPermissionDto>();
 
-        // Подгружаем пользователей одним запросом для отображения имён
-        var userIds = permissions.Select(p => p.UserId).Distinct().ToList();
-        var users = new Dictionary<Guid, string>();
-        foreach (var uid in userIds)
+        var users = (await _userRepository.GetAllAsync())
+            .ToDictionary(u => u.Id, u => $"{u.LastName} {u.FirstName} ({u.UserName})");
+
+        // Документ наследует права папки — возвращаем эффективные права цепочки папок
+        if (document.InheritPermissions && document.FolderId.HasValue)
         {
-            var user = await _userRepository.GetByIdAsync(uid);
-            if (user != null)
-                users[uid] = $"{user.LastName} {user.FirstName} ({user.UserName})";
+            var foldersById = (await _folderRepository.GetAllAsync()).ToDictionary(f => f.Id);
+            var parentByFolder = foldersById.ToDictionary(kv => kv.Key, kv => kv.Value.ParentId);
+            var chain = CMDocumentRepository.Application.Services.PermissionInheritance.GetChain(
+                document.FolderId.Value, parentByFolder);
+
+            var folderPermissions = (await _folderPermissionRepository.GetByFolderIdsAsync(chain)).ToList();
+            var permissionsByFolder = folderPermissions
+                .GroupBy(p => p.FolderId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var effective = CMDocumentRepository.Application.Services.PermissionInheritance.ResolveForFolder(
+                document.FolderId.Value, parentByFolder, permissionsByFolder);
+
+            return effective.Select(kv => new DocumentPermissionDto
+            {
+                Id = Guid.Empty,
+                DocumentId = document.Id,
+                UserId = kv.Key,
+                UserName = users.TryGetValue(kv.Key, out var name) ? name : "—",
+                CanRead = kv.Value.CanRead,
+                CanEdit = kv.Value.CanEdit,
+                CanApprove = kv.Value.CanApprove,
+                CanDelete = kv.Value.CanDelete,
+                IsInherited = true,
+                SourceFolderId = kv.Value.SourceFolderId,
+                SourceFolderName = foldersById.TryGetValue(kv.Value.SourceFolderId, out var source)
+                    ? source.Name : null
+            }).ToList();
         }
+
+        // Индивидуальные (кастомные) права документа
+        var permissions = await _permissionRepository.GetByDocumentIdAsync(request.DocumentId);
 
         return permissions.Select(p => new DocumentPermissionDto
         {
@@ -1051,7 +1124,62 @@ public class GetDocumentPermissionsQueryHandler : IRequestHandler<GetDocumentPer
             CanRead = p.CanRead,
             CanEdit = p.CanEdit,
             CanApprove = p.CanApprove,
-            CanDelete = p.CanDelete
+            CanDelete = p.CanDelete,
+            IsInherited = false
+        }).ToList();
+    }
+}
+
+public class GetFolderPermissionsQueryHandler : IRequestHandler<GetFolderPermissionsQuery, List<FolderPermissionDto>>
+{
+    private readonly IFolderRepository _folderRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IUserRepository _userRepository;
+
+    public GetFolderPermissionsQueryHandler(
+        IFolderRepository folderRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IUserRepository userRepository)
+    {
+        _folderRepository = folderRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _userRepository = userRepository;
+    }
+
+    public async Task<List<FolderPermissionDto>> Handle(GetFolderPermissionsQuery request, CancellationToken cancellationToken)
+    {
+        var folder = await _folderRepository.GetByIdAsync(request.FolderId);
+        if (folder == null) return new List<FolderPermissionDto>();
+
+        var foldersById = (await _folderRepository.GetAllAsync()).ToDictionary(f => f.Id);
+        var parentByFolder = foldersById.ToDictionary(kv => kv.Key, kv => kv.Value.ParentId);
+        var chain = CMDocumentRepository.Application.Services.PermissionInheritance.GetChain(
+            request.FolderId, parentByFolder);
+
+        var folderPermissions = (await _folderPermissionRepository.GetByFolderIdsAsync(chain)).ToList();
+        var permissionsByFolder = folderPermissions
+            .GroupBy(p => p.FolderId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var effective = CMDocumentRepository.Application.Services.PermissionInheritance.ResolveForFolder(
+            request.FolderId, parentByFolder, permissionsByFolder);
+
+        var users = (await _userRepository.GetAllAsync())
+            .ToDictionary(u => u.Id, u => $"{u.LastName} {u.FirstName} ({u.UserName})");
+
+        return effective.Select(kv => new FolderPermissionDto
+        {
+            Id = Guid.Empty,
+            FolderId = request.FolderId,
+            UserId = kv.Key,
+            UserName = users.TryGetValue(kv.Key, out var name) ? name : "—",
+            CanRead = kv.Value.CanRead,
+            CanEdit = kv.Value.CanEdit,
+            CanApprove = kv.Value.CanApprove,
+            CanDelete = kv.Value.CanDelete,
+            IsInherited = kv.Value.SourceFolderId != request.FolderId,
+            SourceFolderId = kv.Value.SourceFolderId,
+            SourceFolderName = foldersById.TryGetValue(kv.Value.SourceFolderId, out var source) ? source.Name : null
         }).ToList();
     }
 }

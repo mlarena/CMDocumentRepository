@@ -57,3 +57,33 @@ public record RemoveDocumentPermissionCommand : IRequest<bool>
     public Guid DocumentId { get; init; }
     public Guid UserId { get; init; }
 }
+
+/// <summary>Выдать/изменить права пользователя на папку (документы папки наследуют эти права)</summary>
+public record SetFolderPermissionCommand : IRequest<bool>
+{
+    public Guid FolderId { get; init; }
+    public Guid UserId { get; init; }
+    public bool CanRead { get; init; } = true;
+    public bool CanEdit { get; init; }
+    public bool CanApprove { get; init; }
+    public bool CanDelete { get; init; }
+}
+
+/// <summary>Отозвать права пользователя на папку</summary>
+public record RemoveFolderPermissionCommand : IRequest<bool>
+{
+    public Guid FolderId { get; init; }
+    public Guid UserId { get; init; }
+}
+
+/// <summary>Включить индивидуальные (кастомные) права документа: наследуемые права папки копируются в права документа</summary>
+public record EnableCustomDocumentPermissionsCommand : IRequest<bool>
+{
+    public Guid DocumentId { get; init; }
+}
+
+/// <summary>Вернуть документу наследование прав от папки (индивидуальные права удаляются)</summary>
+public record ResetDocumentPermissionsInheritanceCommand : IRequest<bool>
+{
+    public Guid DocumentId { get; init; }
+}

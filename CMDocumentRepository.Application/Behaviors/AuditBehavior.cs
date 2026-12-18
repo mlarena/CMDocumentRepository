@@ -258,6 +258,28 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
             newValues = SerializeToJson(new { Removed = true });
             entityId = removePerm.DocumentId;
         }
+        else if (request is SetFolderPermissionCommand setFolderPerm)
+        {
+            oldValues = SerializeToJson(new { FolderId = setFolderPerm.FolderId, UserId = setFolderPerm.UserId });
+            newValues = SerializeToJson(new { setFolderPerm.CanRead, setFolderPerm.CanEdit, setFolderPerm.CanApprove, setFolderPerm.CanDelete });
+            entityId = setFolderPerm.FolderId;
+        }
+        else if (request is RemoveFolderPermissionCommand removeFolderPerm)
+        {
+            oldValues = SerializeToJson(new { FolderId = removeFolderPerm.FolderId, UserId = removeFolderPerm.UserId });
+            newValues = SerializeToJson(new { Removed = true });
+            entityId = removeFolderPerm.FolderId;
+        }
+        else if (request is EnableCustomDocumentPermissionsCommand enableCustom)
+        {
+            newValues = SerializeToJson(new { Custom = true });
+            entityId = enableCustom.DocumentId;
+        }
+        else if (request is ResetDocumentPermissionsInheritanceCommand resetInheritance)
+        {
+            newValues = SerializeToJson(new { Custom = false });
+            entityId = resetInheritance.DocumentId;
+        }
 
         // Выполняем команду
         TResponse result;
@@ -364,6 +386,10 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
             // Права доступа
             SetDocumentPermissionCommand => "Назначены права доступа",
             RemoveDocumentPermissionCommand => "Удалены права доступа",
+            SetFolderPermissionCommand => "Назначены права доступа на папку",
+            RemoveFolderPermissionCommand => "Удалены права доступа на папку",
+            EnableCustomDocumentPermissionsCommand => "Включены индивидуальные права документа",
+            ResetDocumentPermissionsInheritanceCommand => "Восстановлено наследование прав документа",
 
             // Аутентификация
             LoginCommand => "Выполнен вход в систему",
@@ -406,6 +432,12 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
             SetDocumentPermissionCommand or RemoveDocumentPermissionCommand
                 => "DocumentPermission",
 
+            SetFolderPermissionCommand or RemoveFolderPermissionCommand
+                => "FolderPermission",
+
+            EnableCustomDocumentPermissionsCommand or ResetDocumentPermissionsInheritanceCommand
+                => "Document",
+
             LoginCommand or LogoutCommand or RefreshTokenCommand or ChangePasswordCommand or ResetPasswordCommand
                 => "Auth",
 
@@ -425,6 +457,10 @@ public class AuditBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TR
             RestoreDocumentCommand cmd => cmd.Id,
             PermanentDeleteDocumentCommand cmd => cmd.Id,
             SetDocumentStatusCommand cmd => cmd.Id,
+            EnableCustomDocumentPermissionsCommand cmd => cmd.DocumentId,
+            ResetDocumentPermissionsInheritanceCommand cmd => cmd.DocumentId,
+            SetFolderPermissionCommand cmd => cmd.FolderId,
+            RemoveFolderPermissionCommand cmd => cmd.FolderId,
             UpdateUserCommand cmd => cmd.Id,
             DeleteUserCommand cmd => cmd.Id,
             ToggleUserLockCommand cmd => cmd.Id,

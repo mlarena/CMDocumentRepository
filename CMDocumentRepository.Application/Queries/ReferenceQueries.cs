@@ -26,3 +26,9 @@ public record GetMyPermissionsQuery : IRequest<List<DocumentPermissionDto>>
 {
     public Guid UserId { get; init; }
 }
+
+/// <summary>Эффективные права доступа к папке (с учётом наследования от родительских папок)</summary>
+public record GetFolderPermissionsQuery : IRequest<List<FolderPermissionDto>>
+{
+    public Guid FolderId { get; init; }
+}

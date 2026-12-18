@@ -25,6 +25,9 @@
         <a class="folder-link" href="@Url.Action(nodeAction, "Document", new { folderId = node.Id })">@node.Name</a>
         <small class="text-muted">(@node.Documents.Count)</small>
         <span class="folder-actions">
+            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-secondary" title="Права доступа" onclick="openFolderPermissions('@node.Id')">
+                <i class="bi bi-shield-lock"></i>
+            </button>
             <button type="button" class="btn btn-sm px-1 py-0 border-0 text-secondary" title="Создать подпапку" onclick="openCreateFolder('@node.Id')">
                 <i class="bi bi-folder-plus"></i>
             </button>
@@ -47,7 +50,26 @@
     <td class="field-author d-none"></td>
     <td class="field-filesize d-none"></td>
     <td class="field-filename d-none"></td>
-    <td class="field-access"></td>
+    <td class="field-access">
+        @if (node.Permissions != null && node.Permissions.Count > 0)
+        {
+            @foreach (var p in node.Permissions)
+            {
+                var rights = new List<string>();
+                if (p.CanRead) rights.Add("чтение");
+                if (p.CanEdit) rights.Add("изменение");
+                if (p.CanApprove) rights.Add("согласование");
+                if (p.CanDelete) rights.Add("удаление");
+                var rightsTitle = string.Join(", ", rights)
+                    + (p.IsInherited && !string.IsNullOrEmpty(p.SourceFolderName) ? " (унаследовано от «" + p.SourceFolderName + "»)" : "");
+                <div><span class="badge bg-secondary @(p.IsInherited ? "opacity-75" : "")" title="@rightsTitle">@p.UserName</span></div>
+            }
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </td>
     <td></td>
 </tr>
 @for (var i = 0; i < node.Documents.Count; i++)

@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<ProductCharacteristic> ProductCharacteristics => Set<ProductCharacteristic>();
     public DbSet<ProductDocument> ProductDocuments => Set<ProductDocument>();
     public DbSet<Folder> Folders => Set<Folder>();
+    public DbSet<FolderPermission> FolderPermissions => Set<FolderPermission>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -16,4 +16,5 @@ public class Folder : BaseEntity
     public Organization? Organization { get; set; }
     public ICollection<Folder> Children { get; set; } = new List<Folder>();
     public ICollection<Document> Documents { get; set; } = new List<Document>();
+    public ICollection<FolderPermission> Permissions { get; set; } = new List<FolderPermission>();
 }

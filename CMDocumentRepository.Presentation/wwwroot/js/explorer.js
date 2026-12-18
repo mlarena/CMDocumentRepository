@@ -82,6 +82,45 @@ function deleteFolder(id) {
     document.getElementById('folder-delete-form').submit();
 }
 
+// ---------- Права доступа к папке ----------
+function openFolderPermissions(folderId) {
+    var modalEl = document.getElementById('folderPermissionsModal');
+    var content = document.getElementById('folderPermissionsContent');
+    if (!modalEl || !content) return;
+    var returnUrl = window.location.pathname + window.location.search;
+    var url = '/Folder/Permissions?id=' + encodeURIComponent(folderId)
+        + '&returnUrl=' + encodeURIComponent(returnUrl);
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) {
+            if (!r.ok) throw new Error('load failed');
+            return r.text();
+        })
+        .then(function (html) {
+            content.innerHTML = html;
+            if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        })
+        .catch(function () {
+            window.alert('Не удалось загрузить права доступа к папке');
+        });
+}
+
+// Кнопка «Изменить» в таблице прав папки: заполняет форму в модальном окне
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.folder-perm-edit');
+    if (!btn) return;
+    var container = document.getElementById('folderPermissionsContent');
+    if (!container) return;
+    var form = container.querySelector('#folderPermForm');
+    if (!form) return;
+    form.querySelector('[name="userId"]').value = btn.getAttribute('data-user-id');
+    form.querySelector('#folderPermRead').checked = btn.getAttribute('data-can-read') === 'true';
+    form.querySelector('#folderPermEdit').checked = btn.getAttribute('data-can-edit') === 'true';
+    form.querySelector('#folderPermApprove').checked = btn.getAttribute('data-can-approve') === 'true';
+    form.querySelector('#folderPermDelete').checked = btn.getAttribute('data-can-delete') === 'true';
+    var submit = form.querySelector('#folderPermSubmitText');
+    if (submit) submit.textContent = 'Сохранить';
+});
+
 // ---------- Выбор документов для массового перемещения ----------
 function toggleAllDocs(cb) {
     document.querySelectorAll('.doc-check').forEach(function (c) {

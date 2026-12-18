@@ -31,6 +31,8 @@ public record ExplorerNodeDto
     public int Level { get; init; }
     /// <summary>Путь идентификаторов папок от корня (через «/») — для сворачивания дерева</summary>
     public string Path { get; init; } = string.Empty;
+    /// <summary>Эффективные права доступа к папке (колонка «Доступы»)</summary>
+    public List<DocumentPermissionDto> Permissions { get; set; } = new();
     public List<DocumentDto> Documents { get; init; } = new();
     public List<ExplorerNodeDto> Children { get; init; } = new();
 }

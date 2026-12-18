@@ -35,3 +35,27 @@ public class GetFolderTreeQueryHandler : IRequestHandler<GetFolderTreeQuery, Lis
         };
     }
 }
+
+public class GetFolderByIdQueryHandler : IRequestHandler<GetFolderByIdQuery, FolderDto?>
+{
+    private readonly IFolderRepository _repository;
+
+    public GetFolderByIdQueryHandler(IFolderRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task<FolderDto?> Handle(GetFolderByIdQuery request, CancellationToken cancellationToken)
+    {
+        var folder = await _repository.GetByIdAsync(request.Id);
+        if (folder == null) return null;
+
+        return new FolderDto
+        {
+            Id = folder.Id,
+            Name = folder.Name,
+            ParentId = folder.ParentId,
+            OrganizationId = folder.OrganizationId
+        };
+    }
+}

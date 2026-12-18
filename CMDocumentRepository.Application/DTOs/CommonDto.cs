@@ -45,6 +45,27 @@ public record DocumentPermissionDto
     public bool CanEdit { get; init; }
     public bool CanApprove { get; init; }
     public bool CanDelete { get; init; }
+    /// <summary>Право унаследовано от папки (а не задано индивидуально)</summary>
+    public bool IsInherited { get; init; }
+    /// <summary>Папка-источник унаследованного права</summary>
+    public Guid? SourceFolderId { get; init; }
+    public string? SourceFolderName { get; init; }
+}
+
+public record FolderPermissionDto
+{
+    public Guid Id { get; init; }
+    public Guid FolderId { get; init; }
+    public Guid UserId { get; init; }
+    public string UserName { get; init; } = string.Empty;
+    public bool CanRead { get; init; }
+    public bool CanEdit { get; init; }
+    public bool CanApprove { get; init; }
+    public bool CanDelete { get; init; }
+    /// <summary>Право унаследовано от родительской папки</summary>
+    public bool IsInherited { get; init; }
+    public Guid? SourceFolderId { get; init; }
+    public string? SourceFolderName { get; init; }
 }
 
 public record SetDocumentPermissionDto

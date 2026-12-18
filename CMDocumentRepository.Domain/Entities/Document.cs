@@ -30,6 +30,8 @@ public class Document : BaseEntity
     public Guid? DeletedBy { get; set; }
     /// <summary>Папка (каталог) документа; null — документ в корне</summary>
     public Guid? FolderId { get; set; }
+    /// <summary>Наследовать права от папки (по умолчанию). false — используются индивидуальные права документа</summary>
+    public bool InheritPermissions { get; set; } = true;
     public JsonDocument? Metadata { get; set; }
 
     public Category Category { get; set; } = null!;

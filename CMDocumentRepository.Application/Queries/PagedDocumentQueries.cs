@@ -26,6 +26,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
     private readonly IDocumentTypeRepository _typeRepository;
     private readonly IUserRepository _userRepository;
     private readonly IDocumentPermissionRepository _permissionRepository;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
     private readonly ISearchService? _searchService;
 
     public GetPagedDocumentsQueryHandler(
@@ -34,6 +36,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
         IDocumentTypeRepository typeRepository,
         IUserRepository userRepository,
         IDocumentPermissionRepository permissionRepository,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository,
         ISearchService? searchService = null)
     {
         _documentRepository = documentRepository;
@@ -41,6 +45,8 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
         _typeRepository = typeRepository;
         _userRepository = userRepository;
         _permissionRepository = permissionRepository;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
         _searchService = searchService;
     }
 
@@ -122,13 +128,14 @@ public class GetPagedDocumentsQueryHandler : IRequestHandler<GetPagedDocumentsQu
                 FileSize = doc.FileSize,
                 FileName = doc.FileName,
                 FileExtension = doc.FileExtension,
+                InheritPermissions = doc.InheritPermissions,
                 IsDeleted = doc.IsDeleted,
                 FolderId = doc.FolderId
             });
         }
 
         // Колонка «Доступы»: пользователи с выданными правами
-        await DocumentPermissionFiller.FillAsync(dtos, _permissionRepository, _userRepository);
+        await DocumentPermissionFiller.FillAsync(dtos, _permissionRepository, _folderPermissionRepository, _folderRepository, _userRepository);
         return PagedResult<DocumentDto>.Create(dtos, totalCount, request.PageNumber, request.PageSize);
     }
 }

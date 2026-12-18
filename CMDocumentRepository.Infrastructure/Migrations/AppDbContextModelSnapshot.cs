@@ -264,6 +264,9 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Property<Guid?>("FolderId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("InheritPermissions")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -485,6 +488,46 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.HasIndex("ParentId");
 
                     b.ToTable("Folders");
+                });
+
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.FolderPermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("CanApprove")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanEdit")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("FolderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("FolderId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("FolderPermissions");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Organization", b =>
@@ -920,6 +963,25 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("CMDocumentRepository.Domain.Entities.FolderPermission", b =>
+                {
+                    b.HasOne("CMDocumentRepository.Domain.Entities.Folder", "Folder")
+                        .WithMany("Permissions")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CMDocumentRepository.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Folder");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Product", b =>
                 {
                     b.HasOne("CMDocumentRepository.Domain.Entities.Organization", "Organization")
@@ -980,6 +1042,8 @@ namespace CMDocumentRepository.Infrastructure.Migrations
                     b.Navigation("Children");
 
                     b.Navigation("Documents");
+
+                    b.Navigation("Permissions");
                 });
 
             modelBuilder.Entity("CMDocumentRepository.Domain.Entities.Organization", b =>

@@ -1,6 +1,7 @@
 using CMDocumentRepository.Application.DTOs;
 using CMDocumentRepository.Application.Queries;
 using CMDocumentRepository.Domain.Enums;
+using CMDocumentRepository.Domain.Interfaces;
 using MediatR;
 
 namespace CMDocumentRepository.Application.Queries;
@@ -23,10 +24,20 @@ public record GetDocumentExplorerQuery : IRequest<DocumentExplorerDto>
 public class GetDocumentExplorerQueryHandler : IRequestHandler<GetDocumentExplorerQuery, DocumentExplorerDto>
 {
     private readonly IMediator _mediator;
+    private readonly IFolderPermissionRepository _folderPermissionRepository;
+    private readonly IFolderRepository _folderRepository;
+    private readonly IUserRepository _userRepository;
 
-    public GetDocumentExplorerQueryHandler(IMediator mediator)
+    public GetDocumentExplorerQueryHandler(
+        IMediator mediator,
+        IFolderPermissionRepository folderPermissionRepository,
+        IFolderRepository folderRepository,
+        IUserRepository userRepository)
     {
         _mediator = mediator;
+        _folderPermissionRepository = folderPermissionRepository;
+        _folderRepository = folderRepository;
+        _userRepository = userRepository;
     }
 
     public async Task<DocumentExplorerDto> Handle(GetDocumentExplorerQuery request, CancellationToken cancellationToken)
@@ -94,6 +105,11 @@ public class GetDocumentExplorerQueryHandler : IRequestHandler<GetDocumentExplor
             Folders = folderTree.Select(f => BuildNode(f, 0, string.Empty, docsByFolder)).ToList(),
             TotalDocumentCount = docs.Count
         };
+
+        // Эффективные права на папки (с учётом наследования) — для колонки «Доступы»
+        await FolderPermissionFiller.FillAsync(
+            explorer.Folders, _folderPermissionRepository, _folderRepository, _userRepository);
+
         return explorer;
     }
 

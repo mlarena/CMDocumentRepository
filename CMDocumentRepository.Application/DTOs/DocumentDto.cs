@@ -32,6 +32,8 @@ public record DocumentDto
     public string? FileName { get; init; }
     /// <summary>Папка документа; null — документ в корне</summary>
     public Guid? FolderId { get; init; }
+    /// <summary>Наследует ли документ права папки (false — индивидуальные права)</summary>
+    public bool InheritPermissions { get; init; } = true;
     /// <summary>Пользователи с выданными правами на документ (колонка «Доступы»)</summary>
     public List<DocumentPermissionDto> Permissions { get; set; } = new();
 }
