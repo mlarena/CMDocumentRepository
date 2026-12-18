@@ -229,3 +229,59 @@ function resetFilters(form) {
     });
     form.submit();
 }
+
+// ---- Управление видимостью колонок таблицы проводника (Document/MyDocuments) ----
+// Значения по умолчанию: true — колонка видна, false — скрыта (новые поля скрыты по умолчанию)
+var COLUMN_DEFAULTS = {
+    number: true,
+    type: true,
+    category: true,
+    version: true,
+    status: true,
+    valid: true,
+    date: true,
+    description: false,
+    author: false,
+    filesize: false,
+    filename: false,
+    access: true
+};
+
+function getVisibleColumns() {
+    var merged = {};
+    for (var key in COLUMN_DEFAULTS) merged[key] = COLUMN_DEFAULTS[key];
+    try {
+        var raw = localStorage.getItem('documentTableColumns');
+        if (raw) {
+            var saved = JSON.parse(raw);
+            for (var k in saved) {
+                if (k in merged) merged[k] = !!saved[k];
+            }
+        }
+    } catch (e) { /* повреждённые данные — используем значения по умолчанию */ }
+    return merged;
+}
+
+function applyColumnVisibility(cols) {
+    var table = document.querySelector('.documents-table.explorer-table');
+    if (!table) return;
+    for (var key in cols) {
+        var show = !!cols[key];
+        table.querySelectorAll('.field-' + key).forEach(function (el) {
+            el.classList.toggle('d-none', !show);
+        });
+        var cb = document.querySelector('.col-toggle[data-field="' + key + '"]');
+        if (cb) cb.checked = show;
+    }
+}
+
+function toggleColumn(key, show) {
+    var cols = getVisibleColumns();
+    cols[key] = !!show;
+    try { localStorage.setItem('documentTableColumns', JSON.stringify(cols)); } catch (e) { }
+    applyColumnVisibility(cols);
+}
+
+function initColumnToggles() {
+    applyColumnVisibility(getVisibleColumns());
+}

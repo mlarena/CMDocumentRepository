@@ -113,9 +113,25 @@
         </div>
         <div class="d-flex align-items-center">
             <p class="text-muted mb-0 me-2">Найдено документов: @Model.TotalDocumentCount</p>
-            <button type="button" class="btn btn-sm btn-outline-secondary toggle-access-btn" onclick="toggleAccessColumn()">
-                <i class="bi bi-eye-slash"></i> Скрыть доступы
-            </button>
+            <div class="dropdown">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Выбрать отображаемые поля">
+                    <i class="bi bi-layout-three-columns"></i> Поля таблицы
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end p-2" style="min-width:230px;max-height:340px;overflow-y:auto;">
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="number" onchange="toggleColumn('number', this.checked)" checked /> Номер</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="type" onchange="toggleColumn('type', this.checked)" checked /> Тип</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="category" onchange="toggleColumn('category', this.checked)" checked /> Категория</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="version" onchange="toggleColumn('version', this.checked)" checked /> Версия</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="status" onchange="toggleColumn('status', this.checked)" checked /> Статус</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="valid" onchange="toggleColumn('valid', this.checked)" checked /> Срок действия</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="date" onchange="toggleColumn('date', this.checked)" checked /> Дата</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="description" onchange="toggleColumn('description', this.checked)" /> Описание</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="author" onchange="toggleColumn('author', this.checked)" /> Автор</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="filesize" onchange="toggleColumn('filesize', this.checked)" /> Размер</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="filename" onchange="toggleColumn('filename', this.checked)" /> Имя файла</label></li>
+                    <li><label class="dropdown-item py-1"><input type="checkbox" class="col-toggle form-check-input me-2" data-field="access" onchange="toggleColumn('access', this.checked)" checked /> Доступы</label></li>
+                </ul>
+            </div>
         </div>
     </div>
 
@@ -126,14 +142,18 @@
                 <tr>
                     <th style="width:32px;"><input type="checkbox" class="doc-check-all" onchange="toggleAllDocs(this)" title="Выбрать все" /></th>
                     <th>Название</th>
-                    <th>Номер</th>
-                    <th>Тип</th>
-                    <th>Категория</th>
-                    <th>Версия</th>
-                    <th>Статус</th>
-                    <th>Срок действия</th>
-                    <th>Дата</th>
-                    <th class="access-col">Доступы</th>
+                    <th class="field-number">Номер</th>
+                    <th class="field-type">Тип</th>
+                    <th class="field-category">Категория</th>
+                    <th class="field-version">Версия</th>
+                    <th class="field-status">Статус</th>
+                    <th class="field-valid">Срок действия</th>
+                    <th class="field-date">Дата</th>
+                    <th class="field-description d-none">Описание</th>
+                    <th class="field-author d-none">Автор</th>
+                    <th class="field-filesize d-none">Размер</th>
+                    <th class="field-filename d-none">Имя файла</th>
+                    <th class="field-access">Доступы</th>
                     <th></th>
                 </tr>
             </thead>

@@ -2,6 +2,14 @@
 @{
     var doc = Model.Doc;
     var level = Model.Stem.Length;
+    // Человекочитаемый размер файла
+    Func<long, string> fmtSize = bytes =>
+    {
+        if (bytes < 1024) return bytes + " Б";
+        var kb = bytes / 1024.0;
+        if (kb < 1024) return kb.ToString("F1") + " КБ";
+        return (kb / 1024.0).ToString("F1") + " МБ";
+    };
     // Иконка по известному типу файла (расширение)
     var ext = (doc.FileExtension ?? string.Empty).Trim().TrimStart('.').ToLowerInvariant();
     var icon = ext switch
@@ -51,11 +59,11 @@
         <i class="bi @icon"></i>
         <a asp-action="Details" asp-route-id="@doc.Id" draggable="false">@doc.Title</a>
     </td>
-    <td><code>@doc.DocumentNumber</code></td>
-    <td>@doc.DocumentTypeName</td>
-    <td>@doc.CategoryName</td>
-    <td>@doc.Version.ToString("F1")</td>
-    <td>
+    <td class="field-number"><code>@doc.DocumentNumber</code></td>
+    <td class="field-type">@doc.DocumentTypeName</td>
+    <td class="field-category">@doc.CategoryName</td>
+    <td class="field-version">@doc.Version.ToString("F1")</td>
+    <td class="field-status">
         @switch (doc.Status)
         {
             case CMDocumentRepository.Domain.Enums.DocumentStatus.Draft:
@@ -81,7 +89,7 @@
                 break;
         }
     </td>
-    <td>
+    <td class="field-valid">
         @if (doc.ValidFrom.HasValue || doc.ValidUntil.HasValue)
         {
             <div>
@@ -105,8 +113,12 @@
             <span class="text-muted">—</span>
         }
     </td>
-    <td>@doc.CreatedAt.ToString("dd.MM.yyyy")</td>
-    <td class="access-col">
+    <td class="field-date">@doc.CreatedAt.ToString("dd.MM.yyyy")</td>
+    <td class="field-description d-none" title="@doc.Description">@(string.IsNullOrWhiteSpace(doc.Description) ? "—" : doc.Description)</td>
+    <td class="field-author d-none">@(string.IsNullOrWhiteSpace(doc.CreatorName) ? "—" : doc.CreatorName)</td>
+    <td class="field-filesize d-none">@fmtSize(doc.FileSize)</td>
+    <td class="field-filename d-none">@(string.IsNullOrWhiteSpace(doc.FileName) ? "—" : doc.FileName)</td>
+    <td class="field-access">
         @if (doc.Permissions != null && doc.Permissions.Count > 0)
         {
             @foreach (var p in doc.Permissions)

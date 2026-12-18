@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initSearchAutocomplete();
     initAutoDismissAlerts();
     applyAccessColumn(localStorage.getItem('showAccessColumns') !== 'false');
+    initColumnToggles();
     applyExplorerState();
     initExplorerDnd();
     showLastMoveResult();
