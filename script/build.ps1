@@ -81,21 +81,47 @@ if ($Clean -or (Test-Path $OutputDir)) {
     Write-Host ""
 }
 
-# --- Step 2: Publish ---------------------------------------------------------
+# --- Step 2: Restore and publish ---------------------------------------------
+# Restore is done explicitly with --ignore-failed-sources: publish would otherwise
+# fail with NU1301 when nuget.org is unreachable, even though all packages are
+# already in the local NuGet cache (floating versions like 10.0.* still make
+# NuGet query the source, so the source failure must be tolerated).
+Write-Host "Restoring packages..." -ForegroundColor Yellow
+$restoreArgs = @(
+    $StartupProj
+    "--ignore-failed-sources"
+    "-p:NuGetAudit=false"
+)
+if (-not $FrameworkDependent) {
+    $restoreArgs += "-r"
+    $restoreArgs += $Runtime
+}
+dotnet restore @restoreArgs
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "  Restore FAILED!" -ForegroundColor Red
+    exit 1
+}
+Write-Host "  Done." -ForegroundColor Green
+Write-Host ""
+
 Write-Host "Publishing ($Runtime)..." -ForegroundColor Yellow
 $publishArgs = @(
     $StartupProj
     "-c", "Release"
     "-o", $OutputDir
-    "--self-contained", "true"
+    "--no-restore"
     "-p:PublishSingleFile=true"
     "-p:EnableCompressionInSingleFile=true"
     "-p:DebugType=none"
     "-p:IncludeNativeLibrariesForSelfExtract=true"
 )
 if ($FrameworkDependent) {
+    $publishArgs += "--self-contained"
+    $publishArgs += "false"
     Write-Host "  Mode: framework-dependent (runtime required on target)" -ForegroundColor Yellow
 } else {
+    $publishArgs += "--self-contained"
+    $publishArgs += "true"
     $publishArgs += "-r"
     $publishArgs += $Runtime
     Write-Host "  Mode: self-contained single-file (no runtime needed)" -ForegroundColor Yellow

@@ -156,7 +156,10 @@ if [ "${ENABLE_NGINX:-no}" = "yes" ]; then
         exit 1
     fi
     echo "==> Configuring nginx reverse proxy (public port ${NGINX_PORT})..."
-    apt-get install -y nginx
+    if ! command -v nginx >/dev/null 2>&1; then
+        echo "ERROR: nginx is not installed - install it first or set ENABLE_NGINX=no"
+        exit 1
+    fi
     NGINX_CONF="/etc/nginx/sites-available/${APP_NAME}"
     # The site is generated from a template file: nginx variables ($http_host
     # etc.) stay untouched there, only __PLACEHOLDER__ tokens are substituted
@@ -170,12 +173,16 @@ if [ "${ENABLE_NGINX:-no}" = "yes" ]; then
         -e "s|__NGINX_SERVER_NAME__|${NGINX_SERVER_NAME}|g" \
         "$NGINX_TEMPLATE" > "$NGINX_CONF"
     ln -sf "$NGINX_CONF" "/etc/nginx/sites-enabled/${APP_NAME}"
-    # The default nginx site conflicts only when it listens on the same port
-    if [ "$NGINX_PORT" = "80" ] && [ -e /etc/nginx/sites-enabled/default ]; then
-        rm -f /etc/nginx/sites-enabled/default
-        echo "    removed default nginx site (both would listen on port 80)"
+    if ! nginx -t; then
+        rm -f "/etc/nginx/sites-enabled/${APP_NAME}"
+        echo "ERROR: nginx configuration test failed - site removed, nginx not reloaded"
+        exit 1
     fi
-    nginx -t && systemctl reload nginx
+    if systemctl is-active --quiet nginx; then
+        systemctl reload nginx
+    else
+        systemctl start nginx
+    fi
     # Custom ports are often closed by the firewall - open the port if ufw is active
     if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
         ufw allow "${NGINX_PORT}/tcp" >/dev/null 2>&1 || true
