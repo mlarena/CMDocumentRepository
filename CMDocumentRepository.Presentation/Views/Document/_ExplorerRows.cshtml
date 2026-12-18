@@ -1,37 +1,51 @@
-@model CMDocumentRepository.Application.DTOs.ExplorerNodeDto
+@model (CMDocumentRepository.Application.DTOs.ExplorerNodeDto Node, string Stem, bool IsLast)
 @{
-    // Строка папки проводника + её содержимое (подпапки и документы)
+    // Строка папки проводника + её содержимое (документы, затем подпапки)
+    var node = Model.Node;
+    var stem = Model.Stem;
     var nodeAction = ViewBag.ListAction as string ?? "Index";
+    // Для строк содержимого: вертикаль на уровне этой папки продолжается,
+    // если папка — не последний узел среди братьев
+    var childStem = stem + (Model.IsLast ? "0" : "1");
 }
-<tr class="explorer-row explorer-folder-row" data-folder-id="@Model.Id" data-path="@Model.Path" data-level="@Model.Level">
+<tr class="explorer-row explorer-folder-row" data-folder-id="@node.Id" data-path="@node.Path" data-level="@node.Level">
     <td></td>
-    <td>
-        <span class="explorer-indent" style="width:@(Model.Level * 24)px"></span>
-        <button type="button" class="folder-toggle btn btn-sm px-1 py-0 border-0" onclick="toggleExplorerFolder('@Model.Id')" title="Развернуть/свернуть">
+    <td class="tree-cell" style="padding-left:@((stem.Length + 1) * 20)px">
+        <span class="tree-stem" aria-hidden="true">
+            @foreach (var c in stem)
+            {
+                <span class="tree-seg @(c == '1' ? "seg-v" : "seg-gap")"></span>
+            }
+            <span class="tree-seg seg-elbow @(Model.IsLast ? "seg-elbow-last" : "seg-elbow-mid")"></span>
+        </span>
+        <button type="button" class="folder-toggle btn btn-sm px-1 py-0 border-0" onclick="toggleExplorerFolder('@node.Id')" title="Развернуть/свернуть">
             <i class="bi bi-caret-right-fill"></i>
         </button>
         <i class="bi bi-folder2-fill text-warning"></i>
-        <a class="folder-link" href="@Url.Action(nodeAction, "Document", new { folderId = Model.Id })">@Model.Name</a>
-        <small class="text-muted">(@Model.Documents.Count)</small>
+        <a class="folder-link" href="@Url.Action(nodeAction, "Document", new { folderId = node.Id })">@node.Name</a>
+        <small class="text-muted">(@node.Documents.Count)</small>
         <span class="folder-actions">
-            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-secondary" title="Создать подпапку" onclick="openCreateFolder('@Model.Id')">
+            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-secondary" title="Создать подпапку" onclick="openCreateFolder('@node.Id')">
                 <i class="bi bi-folder-plus"></i>
             </button>
-            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-secondary" title="Переименовать" onclick="renameFolder('@Model.Id', '@Model.Name')">
+            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-secondary" title="Переименовать" onclick="renameFolder('@node.Id', '@node.Name')">
                 <i class="bi bi-pencil"></i>
             </button>
-            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-danger" title="Удалить" onclick="deleteFolder('@Model.Id')">
+            <button type="button" class="btn btn-sm px-1 py-0 border-0 text-danger" title="Удалить" onclick="deleteFolder('@node.Id')">
                 <i class="bi bi-trash"></i>
             </button>
         </span>
     </td>
     <td colspan="9"></td>
 </tr>
-@foreach (var doc in Model.Documents)
+@for (var i = 0; i < node.Documents.Count; i++)
 {
-    @await Html.PartialAsync("_DocumentRow", (doc, Model.Level + 1, Model.Path))
+    // Документы идут перед подпапками: последний узел — последний документ, только если подпапок нет
+    var isLast = node.Children.Count == 0 && i == node.Documents.Count - 1;
+    @await Html.PartialAsync("_DocumentRow", (node.Documents[i], node.Path, childStem, isLast))
 }
-@foreach (var child in Model.Children)
+@for (var i = 0; i < node.Children.Count; i++)
 {
-    @await Html.PartialAsync("_ExplorerRows", child)
+    var isLast = i == node.Children.Count - 1;
+    @await Html.PartialAsync("_ExplorerRows", (node.Children[i], childStem, isLast))
 }

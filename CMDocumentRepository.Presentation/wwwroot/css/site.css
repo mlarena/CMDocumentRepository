@@ -235,9 +235,64 @@ textarea.form-control {
   opacity: 1;
 }
 
-.explorer-indent {
-  display: inline-block;
-  vertical-align: middle;
+/* Линии соединения дерева (как TreeView с ShowLines) */
+.explorer-row .tree-cell {
+  position: relative;
+}
+
+.explorer-row .tree-stem {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.explorer-row .tree-seg {
+  width: 20px;
+  align-self: stretch;
+  position: relative;
+}
+
+/* Вертикальная линия на уровне предка (продолжается ниже строки) */
+.explorer-row .tree-seg.seg-v::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--tree-line, #adb5bd);
+}
+
+/* Уголок: вертикаль от верха до середины + горизонталь вправо */
+.explorer-row .tree-seg.seg-elbow::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 0;
+  border-left: 1px solid var(--tree-line, #adb5bd);
+}
+
+.explorer-row .tree-seg.seg-elbow-mid::before {
+  bottom: 0;
+}
+
+.explorer-row .tree-seg.seg-elbow-last::before {
+  height: 50%;
+}
+
+.explorer-row .tree-seg.seg-elbow::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 11px;
+  border-top: 1px solid var(--tree-line, #adb5bd);
+}
+
+[data-bs-theme="dark"] {
+  --tree-line: #6c757d;
 }
 
 .explorer-doc-row[draggable="true"] {

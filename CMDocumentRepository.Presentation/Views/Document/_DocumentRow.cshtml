@@ -1,12 +1,54 @@
-@model (CMDocumentRepository.Application.DTOs.DocumentDto Doc, int Level, string Path)
+@model (CMDocumentRepository.Application.DTOs.DocumentDto Doc, string Path, string Stem, bool IsLast)
 @{
     var doc = Model.Doc;
+    var level = Model.Stem.Length;
+    // Иконка по известному типу файла (расширение)
+    var ext = (doc.FileExtension ?? string.Empty).Trim().TrimStart('.').ToLowerInvariant();
+    var icon = ext switch
+    {
+        "pdf" => "bi-filetype-pdf text-danger",
+        "doc" or "docx" => "bi-filetype-doc text-primary",
+        "xls" or "xlsx" => "bi-filetype-xls text-success",
+        "csv" => "bi-filetype-csv text-success",
+        "ppt" or "pptx" => "bi-filetype-ppt text-warning",
+        "txt" or "log" => "bi-filetype-txt text-secondary",
+        "md" => "bi-filetype-md text-secondary",
+        "json" => "bi-filetype-json text-warning",
+        "xml" => "bi-filetype-xml text-warning",
+        "html" or "htm" => "bi-filetype-html text-danger",
+        "css" => "bi-filetype-css text-primary",
+        "js" => "bi-filetype-js text-warning",
+        "ts" => "bi-filetype-ts text-primary",
+        "java" => "bi-filetype-java text-danger",
+        "py" => "bi-filetype-py text-primary",
+        "sh" => "bi-filetype-sh text-success",
+        "sql" => "bi-filetype-sql text-info",
+        "yml" or "yaml" => "bi-filetype-yml text-warning",
+        "png" => "bi-filetype-png text-info",
+        "jpg" or "jpeg" => "bi-filetype-jpg text-info",
+        "gif" => "bi-filetype-gif text-info",
+        "webp" => "bi-filetype-webp text-info",
+        "bmp" => "bi-filetype-bmp text-info",
+        "svg" => "bi-filetype-svg text-info",
+        "mp3" or "wav" or "flac" or "ogg" => "bi-filetype-mp3 text-secondary",
+        "mp4" or "mov" or "avi" or "mkv" => "bi-filetype-mp4 text-secondary",
+        "zip" or "rar" or "7z" or "tar" or "gz" => "bi-file-earmark-zip text-secondary",
+        "exe" or "msi" => "bi-filetype-exe text-secondary",
+        "psd" => "bi-filetype-psd text-primary",
+        _ => "bi-file-earmark-text text-secondary"
+    };
 }
-<tr class="explorer-row explorer-doc-row" draggable="true" data-doc-id="@doc.Id" data-path="@Model.Path" data-level="@Model.Level">
+<tr class="explorer-row explorer-doc-row" draggable="true" data-doc-id="@doc.Id" data-path="@Model.Path" data-level="@level">
     <td><input type="checkbox" class="doc-check" name="documentIds" value="@doc.Id" onchange="updateMoveBar()" /></td>
-    <td>
-        <span class="explorer-indent" style="width:@(Model.Level * 24)px"></span>
-        <i class="bi bi-file-earmark-text"></i>
+    <td class="tree-cell" style="padding-left:@((level + 1) * 20)px">
+        <span class="tree-stem" aria-hidden="true">
+            @foreach (var c in Model.Stem)
+            {
+                <span class="tree-seg @(c == '1' ? "seg-v" : "seg-gap")"></span>
+            }
+            <span class="tree-seg seg-elbow @(Model.IsLast ? "seg-elbow-last" : "seg-elbow-mid")"></span>
+        </span>
+        <i class="bi @icon"></i>
         <a asp-action="Details" asp-route-id="@doc.Id" draggable="false">@doc.Title</a>
     </td>
     <td><code>@doc.DocumentNumber</code></td>

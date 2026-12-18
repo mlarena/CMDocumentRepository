@@ -138,13 +138,16 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var doc in Model.RootDocuments)
+                @for (var i = 0; i < Model.RootDocuments.Count; i++)
                 {
-                    @await Html.PartialAsync("_DocumentRow", (doc, 0, string.Empty))
+                    // Корневые документы идут перед папками: последний узел — последний документ, только если папок нет
+                    var isLast = Model.Folders.Count == 0 && i == Model.RootDocuments.Count - 1;
+                    @await Html.PartialAsync("_DocumentRow", (Model.RootDocuments[i], string.Empty, string.Empty, isLast))
                 }
-                @foreach (var folder in Model.Folders)
+                @for (var i = 0; i < Model.Folders.Count; i++)
                 {
-                    @await Html.PartialAsync("_ExplorerRows", folder)
+                    var isLast = i == Model.Folders.Count - 1;
+                    @await Html.PartialAsync("_ExplorerRows", (Model.Folders[i], string.Empty, isLast))
                 }
             </tbody>
         </table>
